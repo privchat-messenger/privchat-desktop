@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="140dp"
+    android:viewportWidth="200" android:viewportHeight="140">
+    <!--
+    La ilustración de la lista vacía (2.22.1), en tres capas del mismo tamaño
+    que la pantalla tiñe con el tema (BienvenidaPc.kt): así sirve en claro y en
+    oscuro sin dos juegos de dibujos. Esta es el fondo (primaryContainer): un
+    círculo suave y unos puntos.
+    -->
+    <path android:pathData="M40,70 a60,60 0 1 0 120,0 a60,60 0 1 0 -120,0 z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M10,24 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z M186,128 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z M8,112 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

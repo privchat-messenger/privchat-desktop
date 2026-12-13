@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="140dp"
+    android:viewportWidth="200" android:viewportHeight="140">
+    <!-- La ilustración de la lista vacía: el relleno de los dos bocadillos (surface). -->
+    <path android:pathData="M32,26 H80 A14,14 0 0 1 94,40 V62 A14,14 0 0 1 80,76 H46 L32,90 V76 A14,14 0 0 1 18,62 V40 A14,14 0 0 1 32,26 z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M122,60 H170 A14,14 0 0 1 184,74 V96 A14,14 0 0 1 170,110 V124 L156,110 H122 A14,14 0 0 1 108,96 V74 A14,14 0 0 1 122,60 z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

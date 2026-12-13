@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="140dp"
+    android:viewportWidth="200" android:viewportHeight="140">
+    <!--
+    La ilustración de la lista vacía: el trazo (primary). Dos bocadillos, uno
+    escribiendo y otro con un candado, unidos por un camino de puntos que va
+    del uno al otro sin pasar por nada en medio: lo que es PrivChat.
+    -->
+    <path android:pathData="M32,26 H80 A14,14 0 0 1 94,40 V62 A14,14 0 0 1 80,76 H46 L32,90 V76 A14,14 0 0 1 18,62 V40 A14,14 0 0 1 32,26 z"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M122,60 H170 A14,14 0 0 1 184,74 V96 A14,14 0 0 1 170,110 V124 L156,110 H122 A14,14 0 0 1 108,96 V74 A14,14 0 0 1 122,60 z"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M36,51 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z M52,51 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z M68,51 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M139,82 H153 A3,3 0 0 1 156,85 V97 A3,3 0 0 1 153,100 H139 A3,3 0 0 1 136,97 V85 A3,3 0 0 1 139,82 z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M140.5,82 V77 A5.5,5.5 0 0 1 151.5,77 V82"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M100,22 l6,-2 M112,17.5 l6,-0.5 M124,18 l6,1.5 M135.5,22 l5,3 M145,29 l4,4.5"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:strokeLineCap="round" />
+    <path android:pathData="M180,16 v12 M174,22 h12"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+</vector>
