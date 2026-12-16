@@ -1,10 +1,10 @@
 {
   "android": {
-    "bytes": 105531115,
-    "fichero": "privchat-android-2.36.1.apk",
-    "sha256": "a95d401beb77345ec2f695974ad93dccf1b54d54cd8d4408f7d4346909a6a67c",
-    "version": "2.36.1",
-    "version_code": 109
+    "bytes": 113949477,
+    "fichero": "privchat-android-2.36.2.apk",
+    "sha256": "c757b978bbba6908bbebdc479d9149b23649cfb99f467955d757f2799aa23ecf",
+    "version": "2.36.2",
+    "version_code": 110
   },
   "escritorio": {
     "appimage": {
@@ -32,7 +32,7 @@
       "version": "1.27.2"
     }
   },
-  "generado": "2026-12-13",
+  "generado": "2026-12-16",
   "live": {
     "bytes": 1473511424,
     "fichero": "privchat-live-1.28.0-amd64.iso",

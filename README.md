@@ -17,7 +17,7 @@ The interface is written once and is also the interface of the iPhone app.
 
 It is built on top of `privchat-core`.
 
-This snapshot corresponds to **Android 2.36.1 (build 109), desktop 1.28.0, iPhone 1.6.1 (55) and PrivChat Live 1.28.0**.
+This snapshot corresponds to **Android 2.36.2 (build 110), desktop 1.28.0, iPhone 1.6.1 (55) and PrivChat Live 1.28.0**.
 
 ## Build it
 
