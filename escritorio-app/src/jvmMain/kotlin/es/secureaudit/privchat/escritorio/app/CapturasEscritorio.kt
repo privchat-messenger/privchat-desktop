@@ -11,7 +11,7 @@ import java.io.File
 /*
  * Las capturas de la Mac App Store, dibujadas SIN PANTALLA.
  *
- * Apple exige capturas de la app corriendo en macOS, y el Mac de alquiler no
+ * Apple exige capturas de la app corriendo en macOS, y el Mac no
  * da sesion grafica nuestra (la consola es de otro usuario) ni permiso de
  * administrador. La salida no es un montaje: es la interfaz de verdad,
  * compuesta y rasterizada por el mismo skia que pinta la ventana, en el propio
@@ -96,7 +96,7 @@ internal fun capturasEscritorio(
 
 /*
  * El VIDEO que pide la revision de Apple (guideline 2.1, cuenta nueva): la app
- * de macOS en uso, de principio a fin. Como el Mac de alquiler no da sesion
+ * de macOS en uso, de principio a fin. Como el Mac no da sesion
  * grafica nuestra, se dibuja igual que las capturas —el mismo skia que pinta
  * la ventana— pero fotograma a fotograma, y luego `montar-video.swift` los
  * junta en un `.mp4` con AVFoundation. Lo que se ve es la interfaz de verdad.

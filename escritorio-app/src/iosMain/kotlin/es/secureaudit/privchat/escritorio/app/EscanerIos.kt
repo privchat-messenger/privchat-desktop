@@ -15,7 +15,7 @@ import platform.darwin.dispatch_get_main_queue
 /*
  * El escáner de documentos en el iPhone (docs/diseno-escaner-pdf.md §6).
  *
- * Desde el 13-11 (decisión del usuario, O65 de docs/diseno-apariencia.md) es
+ * Desde el 13-11 (decisión propia, O65 de docs/diseno-apariencia.md) es
  * el mismo que en Android: la cámara propia con la hoja resaltada en vivo,
  * disparo automático, linterna y disparador (`CamaraEscanerIos.kt`), y el
  * recorte y las páginas de la pantalla común (`Escaner.kt`). Ya no se usa el

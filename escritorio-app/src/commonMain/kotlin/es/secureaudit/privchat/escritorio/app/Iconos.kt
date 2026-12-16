@@ -58,7 +58,7 @@ fun IconoPc(
 
 /**
  * Lo de dentro de un botón de texto: **su icono y su nombre**, como «Mi
- * identidad» y «Ajustes» (08-11-2026: Buscar, Opciones,
+ * identidad» y «Ajustes» (08-11-2026, Buscar, Opciones,
  * Adjuntar, Programar envío y Ver mi dirección eran solo texto). El icono es
  * decorativo (el nombre ya lo lee el lector de pantalla) y se apaga con el
  * botón cuando no se puede pulsar.

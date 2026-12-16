@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PrivChat
+Comment=Encrypted messaging over Tor
+Exec=privchat %u
+Icon=${SNAP}/meta/gui/privchat.png
+Categories=Network;InstantMessaging;
+MimeType=x-scheme-handler/privchat;
+Terminal=false
+StartupWMClass=PrivChat

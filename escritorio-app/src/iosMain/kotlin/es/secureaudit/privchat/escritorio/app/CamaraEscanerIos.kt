@@ -49,7 +49,7 @@ import kotlin.coroutines.suspendCoroutine
 
 /*
  * La cámara del escáner de documentos en el iPhone, como la de Android
- * (`EscanerScreen.kt`, decisión del usuario del 13-11, O65); la pantalla con
+ * (`EscanerScreen.kt`, decisión propia del 13-11, O65); la pantalla con
  * sus controles es la común (`Escaner.kt`), esto es solo la cámara de verdad:
  *
  *  - AVFoundation: la cámara trasera con la vista previa encajada sin

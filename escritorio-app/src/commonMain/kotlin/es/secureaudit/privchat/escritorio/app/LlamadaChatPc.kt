@@ -57,8 +57,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * El chat durante una llamada 1:1, de voz o de vídeo (01-12-2026; el usuario: «en las llamadas y videollamadas 1:1 no
- * tengo chat y es necesario por si acaso»). Como la sala (SalasPc.kt), sin mensajes ni cable nuevos: el botón «Chat»
+ * El chat durante una llamada 1:1, de voz o de vídeo (01-12-2026). Como la sala (SalasPc.kt), sin mensajes ni cable nuevos: el botón «Chat»
  * abre la conversación de siempre con ese contacto **sin colgar**. En el PC con sitio, a su lado; en el teléfono (o en
  * una ventana estrecha) la llamada se recoge en una barra arriba y debajo queda el chat; al volver, la llamada está como
  * estaba (vídeo, mi recuadro y altavoz no se tocan: la pantalla de la llamada no sale de la composición).

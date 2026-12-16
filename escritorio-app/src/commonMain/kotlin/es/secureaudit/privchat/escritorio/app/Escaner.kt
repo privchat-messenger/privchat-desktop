@@ -146,7 +146,7 @@ import kotlin.time.TimeSource
  * (docs/diseno-escaner-pdf.md §6 y §7): unas páginas que se juntan en un PDF
  * y se mandan como un archivo más.
  *
- *  - En el iPhone, como en Android (`EscanerScreen.kt`, decisión del usuario
+ *  - En el iPhone, como en Android (`EscanerScreen.kt`, decisión propia
  *    del 13-11, O65): la cámara propia con la hoja resaltada en vivo, el
  *    disparo automático cuando está quieta, la linterna y el disparador; luego
  *    el recorte (esquinas arrastrables) y las páginas. La cámara de verdad

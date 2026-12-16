@@ -466,7 +466,7 @@ internal fun TarjetaMudanzaPc(servicios: ServiciosEscritorio, version: Int, alMe
     // En un PC lo que protege exportar es la frase de desbloqueo, que siempre hay.
     val puede = remember(version, poniendoPin) { !servicios.conDispositivo || runCatching { servicios.pinActivo() }.getOrDefault(false) }
     Tarjeta {
-        // Con su icono, como las demás tarjetas de Mi perfil (el usuario, 17-11).
+        // Con su icono, como las demás tarjetas de Mi perfil (17-11).
         EtiquetaSeccion(textoDelAparato(Res.string.mudanza_titulo, Res.string.mudanza_titulo_pc), Res.drawable.ic_movil)
         Spacer(Modifier.height(6.dp))
         Pista(textoDelAparato(Res.string.mudanza_body, Res.string.mudanza_body_pc))
@@ -537,7 +537,7 @@ private fun DialogoExportarMudanza(servicios: ServiciosEscritorio, alCerrar: () 
     val ambito = rememberCoroutineScope()
     val telefono = servicios.conDispositivo
     var secreto by remember { mutableStateOf("") }
-    // En el PC la frase la elige la app (O89, decisión del usuario del 14-11):
+    // En el PC la frase la elige la app (O89, decisión propia del 14-11):
     // sin PIN, la frase es lo único que abre el fichero, y 13 palabras al azar
     // (`Frase.proponer`, ~91 bits, la de la copia) no se adivinan como una
     // inventada. En el teléfono, la de siempre: la escribe la persona y el PIN

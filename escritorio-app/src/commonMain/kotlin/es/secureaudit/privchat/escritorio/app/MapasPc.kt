@@ -317,7 +317,7 @@ internal fun PantallaMapas(servicios: ServiciosEscritorio, alCerrar: () -> Unit)
                     if (p.original != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(Res.string.mapas_importar_borrar_original), fontWeight = FontWeight.SemiBold)
-                        // Decision del usuario del 25-10-2026: borrado normal, y
+                        // Decision del 25-10-2026: borrado normal, y
                         // decirlo. En SSD y flash ni triturar lo garantiza.
                         Spacer(Modifier.height(4.dp))
                         Text(

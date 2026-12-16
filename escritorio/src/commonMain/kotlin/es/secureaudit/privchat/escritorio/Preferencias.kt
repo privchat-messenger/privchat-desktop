@@ -105,8 +105,7 @@ class Preferencias(private val storage: SecureStorage) {
 
     /**
      * El micrófono, el altavoz y la cámara de las llamadas en este PC
-     * (08-11-2026: «podemos tener varios y querer usar
-     * X»). Se guarda el **nombre** que da el sistema, no el número, que cambia
+     * (08-11-2026). Se guarda el **nombre** que da el sistema, no el número, que cambia
      * al enchufar y desenchufar; null = el del sistema. Si el guardado ya no
      * está, se usa el del sistema. No viaja en la copia: es de esta máquina.
      */

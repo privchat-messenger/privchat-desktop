@@ -75,7 +75,7 @@ import org.jetbrains.compose.resources.stringResource
  * iguales); solo «Escanear» va relleno, los demás con borde.
  *
  * El tercer grupo, «¿Ya usabas PrivChat?» con «Restaurar de una copia o de
- * una mudanza», lo pidió el usuario el 13-11 como en Android. [alRestaurar]
+ * una mudanza», está desde el 13-11, como en Android. [alRestaurar]
  * null lo oculta. Si la raíz da [LocalRestaurarEnUnPaso] (O76), el botón abre
  * aquí mismo el diálogo de restaurar y la raíz sustituye esta identidad vacía
  * por lo elegido, en un paso; [alRestaurar] queda para cuando no lo da.

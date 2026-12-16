@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Derechos del PrivChat.app para la MAC APP STORE (docs/diseno-mac-app-store.md).
+  NO es el mismo fichero que entitlements.plist, que es el de la version que se
+  reparte desde la web con Developer ID.
+
+  Diferencias, y por que:
+
+  - `app-sandbox`: la tienda lo exige, y ademas ENCIERRA la app. Con el, solo
+    puede tocar su contenedor y lo que el usuario elija en un dialogo del
+    sistema; sin el (version de la web) puede leer cualquier fichero del
+    usuario. Es una mejora de seguridad, no una rebaja.
+  - `network.client`: arti sale a la red Tor.
+  - `network.server`: arti y el servidor local de los videos (127.0.0.1)
+    escuchan en sockets locales.
+  - `files.user-selected.read-write`: guardar un adjunto o elegir un fichero,
+    siempre por el dialogo del sistema.
+  - `device.camera` y `device.audio-input`: QR y fotos; notas de voz.
+  - `device.bluetooth`: «En persona» por Bluetooth LE (docs/diseno-bluetooth-pc.md,
+    opcion A, libprivchat_ble.dylib con CoreBluetooth). Sin el, el sandbox
+    deja la app sin Bluetooth aunque la persona lo permita. Va con
+    NSBluetoothAlwaysUsageDescription en el Info.plist. La version de la web no
+    lo necesita: el hardened runtime no tiene derecho de Bluetooth.
+  - `cs.allow-jit`: HotSpot compila a codigo maquina en marcha.
+
+  Lo que NO esta, y es deliberado: `cs.disable-library-validation` y
+  `cs.allow-unsigned-executable-memory`, que si lleva la version de la web. La
+  tienda los mira con lupa y son justo los que aflojan la firma. Todas las
+  nativas del paquete van firmadas con nuestro mismo equipo (YOURTEAMID), asi
+  que la validacion de bibliotecas deberia pasar sin ellos. Si no pasa, el
+  plan se para ahi y se dice; no se piden excepciones (decision 4 del diseno).
+-->
+<plist version="1.0">
+<dict>
+    <!--
+      Los dos que ata la firma al equipo y a la app. Sin ellos la subida pasa,
+      pero Apple avisa (90886) de que el paquete no vale para TestFlight de
+      macOS, porque el perfil lleva identificador y la firma no.
+    -->
+    <key>com.apple.application-identifier</key>
+    <string>YOURTEAMID.es.secureaudit.privchat</string>
+    <key>com.apple.developer.team-identifier</key>
+    <string>YOURTEAMID</string>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <key>com.apple.security.network.server</key>
+    <true/>
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <key>com.apple.security.device.bluetooth</key>
+    <true/>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+</dict>
+</plist>

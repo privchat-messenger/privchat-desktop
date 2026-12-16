@@ -144,7 +144,7 @@ fun DialogoIdentidad(
     val fraseEnlace = stringResource(Res.string.invitations_link_share_text, MARCA_ENLACE)
 
     /**
-     * «Compartir enlace» / «Copiar enlace» (el usuario, 17-11): sin abrir el
+     * «Compartir enlace» / «Copiar enlace» (17-11): sin abrir el
      * QR, como en Android. En el iPhone, la hoja de compartir con la frase de
      * siempre; en el PC, al portapapeles y un aviso que se va solo.
      */
@@ -266,7 +266,7 @@ fun DialogoIdentidad(
     // --- Las tarjetas -------------------------------------------------------
     val tarjetas: @Composable () -> Unit = {
         // El ID de peer y la huella, cada uno en su tarjeta con su icono, como
-        // estaban antes de Mi perfil (el usuario, 17-11: «antes estaba mejor»).
+        // estaban antes de Mi perfil (17-11).
         Tarjeta {
             EtiquetaSeccion(stringResource(Res.string.identity_peer_id), Res.drawable.ic_identidad)
             Spacer(Modifier.height(6.dp))

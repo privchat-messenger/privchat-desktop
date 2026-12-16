@@ -372,7 +372,7 @@ internal fun Aplicacion(
                 condiciones = !s.preferencias.condicionesAceptadas
                 // En el telefono, la primera vez: la presentacion. (La
                 // «pantalla honesta» que salia antes se quito el 20-09-2026 por
-                // decision del usuario: la presentacion ya cuenta que es esto,
+                // decision propia: la presentacion ya cuenta que es esto,
                 // y aquella se dedicaba a compararse con otras plataformas.)
                 if (demoDePruebaEf == null && enTelefono && !s.preferencias.presentacionVista) {
                     presentacion = true

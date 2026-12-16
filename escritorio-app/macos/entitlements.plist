@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Derechos (entitlements) del PrivChat.app para el «hardened runtime», que la
+  notarizacion exige. Los aplica rcodesign desde Windows (docs/diseno-apple.md
+  §6.1 y §1, decision 4), NO jpackage.
+
+  Los cuatro primeros son los que necesita cualquier JVM para arrancar bajo el
+  hardened runtime: HotSpot compila a codigo maquina en marcha (JIT), carga las
+  nativas nuestras (arti y la camara) que van firmadas con nuestro mismo
+  certificado pero no con el de Apple, y lee variables DYLD_ del entorno del
+  lanzador. Sin ellos la app muere antes de pintar nada.
+
+  Los dos ultimos son la camara (QR y fotos) y el microfono (notas de voz), y
+  van acompanados de NSCameraUsageDescription y NSMicrophoneUsageDescription
+  en el Info.plist, que es lo que macOS ensena al pedir permiso.
+
+  Lo que NO esta, a proposito: el sandbox de la App Store
+  (com.apple.security.app-sandbox). El escritorio se reparte desde la web, y
+  lyrebird se lanza como proceso hijo, que el sandbox complica sin ganar nada
+  frente a la frase que ya cifra el perfil.
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+</dict>
+</plist>

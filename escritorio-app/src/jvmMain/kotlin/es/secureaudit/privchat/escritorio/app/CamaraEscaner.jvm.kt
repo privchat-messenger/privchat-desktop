@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import es.secureaudit.p2pmsg.escaner.Cuadrilatero
 
 /**
- * El PC no escanea con la cámara: elige imágenes (decisión del usuario,
+ * El PC no escanea con la cámara: elige imágenes (decisión propia,
  * 13-11, O65). La pantalla común nunca la llama aquí; si lo hiciera, dice
  * que no hay cámara y vuelve.
  */

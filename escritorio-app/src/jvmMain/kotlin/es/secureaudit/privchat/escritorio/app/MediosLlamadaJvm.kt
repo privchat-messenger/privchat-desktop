@@ -31,8 +31,8 @@ import kotlin.concurrent.thread
  * Sin cancelación de eco en la v1: la pantalla de llamada recomienda
  * auriculares (§15.4).
  *
- * **Sin micro** (un PC sin entrada de audio, como el Mac alquilado de las
- * pruebas; decisión del usuario del 08-11-2026): se llama igual, como en el
+ * **Sin micro** (un PC sin entrada de audio, como el Mac de las
+ * pruebas; decisión propia del 08-11-2026): se llama igual, como en el
  * iPhone. Se oye y se ve al otro, y en lugar de la voz se mandan tramas de
  * silencio al mismo ritmo de 20 ms, así que por el cable no se distingue de
  * tener el micro silenciado.

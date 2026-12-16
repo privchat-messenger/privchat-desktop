@@ -46,7 +46,7 @@ expect val enTelefono: Boolean
  * «Ver una demostración» en la pantalla de entrada (09-10-2026): solo en las
  * compilaciones de Apple, que es donde la revisión de la App Store lo exige
  * (pauta 2.1(a): un modo de demostración con contenido en todas las
- * pantallas). Windows y Linux no lo enseñan, por decisión del usuario.
+ * pantallas). Windows y Linux no lo enseñan.
  */
 expect val demoDisponible: Boolean
 

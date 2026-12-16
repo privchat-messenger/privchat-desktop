@@ -31,7 +31,7 @@ fun main(args: Array<String>) {
         if (!EnlacePc.perfilLibre(dir)) return
     }
     // La autoprueba del paquete de la Mac App Store: sin ventana, porque el
-    // Mac de alquiler no tiene sesion grafica nuestra y porque lo que hay que
+    // Mac no tiene sesion grafica nuestra y porque lo que hay que
     // ver es si el SANDBOX deja hacer el trabajo: escribir el almacen en el
     // contenedor, cargar la nativa de arti y publicar el onion por Tor.
     // No la usa nadie mas; una app instalada no lleva este argumento.
@@ -142,7 +142,7 @@ private fun autoprueba(dir: File, conPuentes: Boolean = false) {
     }
     println("almacen cifrado: abierto")
     // `--puentes` fuerza los puentes INCORPORADOS antes de arrancar Tor: es la
-    // unica forma de probar obfs4 en el Mac de alquiler, que no tiene pantalla
+    // unica forma de probar obfs4 en el Mac, que no tiene pantalla
     // donde abrir el dialogo de puentes (docs/diseno-puentes-apple.md §3).
     if (conPuentes) {
         val lineas = es.secureaudit.privchat.escritorio.Puentes.incorporados()

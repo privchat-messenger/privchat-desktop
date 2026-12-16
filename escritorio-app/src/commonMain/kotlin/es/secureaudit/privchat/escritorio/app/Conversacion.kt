@@ -2618,8 +2618,7 @@ private fun Compositor(
                 // por lo escrito; tocar uno lo inserta (`SugerenciasMencion`).
                 grupo?.let { g -> SugerenciasMencionPc(texto, g.miembros, palabraTodos, alEscribir) }
             }
-            // (15-11) Sin botón «Pegar imagen» en el iPhone: decisión del usuario («es raro y no
-            // sirve»); allí una imagen se manda desde el clip, como siempre.
+            // (15-11) Sin botón «Pegar imagen» en el iPhone: decisión propia; allí una imagen se manda desde el clip, como siempre.
             // O99 (15-11): en el PC no hay teclado que traiga emojis, GIF ni pegatinas.
             if (expresiones && !enTelefono && !esGrupo) {
                 PanelExpresiones(

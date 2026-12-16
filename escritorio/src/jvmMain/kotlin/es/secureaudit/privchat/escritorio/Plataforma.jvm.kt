@@ -152,7 +152,7 @@ actual fun compilacionDeLaApp(): String? = null
 actual fun motorMonero(): es.secureaudit.p2pmsg.monero.MotorMonero? {
     // D9: en la Mac App Store, oculto (solo la copia de la tienda corre en el sandbox).
     // Y en la Microsoft Store mientras la ficha siga en la cuenta individual
-    // (22-11-2026, decisión del usuario): su .msix ni siquiera lleva la DLL
+    // (22-11-2026, decisión propia): su .msix ni siquiera lleva la DLL
     // (msix/construir.py). El .msi de la web lo sigue teniendo.
     if (canalDeLaApp() == CanalDeLaApp.MAC_APP_STORE || canalDeLaApp() == CanalDeLaApp.MICROSOFT_STORE) return null
     val so = System.getProperty("os.name").orEmpty().lowercase()

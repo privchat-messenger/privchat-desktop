@@ -1,0 +1,42 @@
+{
+  "android": {
+    "bytes": 105531115,
+    "fichero": "privchat-android-2.36.1.apk",
+    "sha256": "a95d401beb77345ec2f695974ad93dccf1b54d54cd8d4408f7d4346909a6a67c",
+    "version": "2.36.1",
+    "version_code": 109
+  },
+  "escritorio": {
+    "appimage": {
+      "bytes": 146156024,
+      "fichero": "privchat-escritorio-1.28.0-x86_64.AppImage",
+      "sha256": "3dc0f171652b4de108e62bdf30dff6d40490541362b07b5839ba4ec9c4c56f0c",
+      "version": "1.28.0"
+    },
+    "deb": {
+      "bytes": 133097312,
+      "fichero": "privchat-escritorio_1.28.0_amd64.deb",
+      "sha256": "8009a838842a5fc926d4444c792ff797c7fe31d4e54a20d47e84e96a99a5b9b6",
+      "version": "1.28.0"
+    },
+    "mac": {
+      "bytes": 132060948,
+      "fichero": "privchat-escritorio-1.27.2-macos-arm64.zip",
+      "sha256": "3ba82cd588dace0a5e4612e0b9f505dcfa06ca5aab79a88fe1e6916593fa2355",
+      "version": "1.27.2"
+    },
+    "msi": {
+      "bytes": 130156149,
+      "fichero": "privchat-escritorio-1.27.2-x64.msi",
+      "sha256": "d2d37c3d155e7c74be9bf7582c391f3e9a12e05cab46398a3266c95543023720",
+      "version": "1.27.2"
+    }
+  },
+  "generado": "2026-12-13",
+  "live": {
+    "bytes": 1473511424,
+    "fichero": "privchat-live-1.28.0-amd64.iso",
+    "sha256": "ed8a9a0c14b8ea5fbb0b424c1aec2bd0e63f52a4148365089e68b99e7941cc92",
+    "version": "1.28.0"
+  }
+}

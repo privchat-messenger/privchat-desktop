@@ -304,13 +304,12 @@ internal const val CARGANDO_DESDE = 20_000
 /**
  * Cómo se ve la sala (F-A, §3.1): automática (mosaico, y con alguien compartiendo, escenario), mosaico siempre, o quien
  * habla (01-12-2026): quien habla (o habló el último) grande y los demás en una tira, también sin pantalla compartida. Con
- * solo las dos primeras, en una videollamada sin pantalla compartida «Vista» no cambiaba nada (lo vio el usuario).
+ * solo las dos primeras, en una videollamada sin pantalla compartida «Vista» no cambiaba nada.
  */
 internal enum class VistaSalaPc { AUTOMATICA, MOSAICO, HABLA }
 
 /**
- * Cuántas teselas van en cada página del mosaico (01-12-2026, el usuario: «serían todas las vistas de los participantes;
- * si son muchos, como por ejemplo en los teléfonos, se puede pasar en carrusel»): en el teléfono, 2×2; en el escritorio,
+ * Cuántas teselas van en cada página del mosaico (01-12-2026): en el teléfono, 2×2; en el escritorio,
  * hasta 16 (con más, ya no se leen). Todas las personas de la sala salen; las que no caben, en la página siguiente.
  */
 internal const val TESELAS_POR_PAGINA_TELEFONO = 4

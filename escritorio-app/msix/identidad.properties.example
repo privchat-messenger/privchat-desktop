@@ -1,0 +1,6 @@
+# Package identity for the .msix. Copy this file to identidad.properties.
+# With these values the package can be built and installed for testing; the
+# Microsoft Store assigns the real ones.
+identidad.nombre=PENDIENTE
+identidad.publisher=CN=PENDIENTE
+publisher.visible=PENDIENTE

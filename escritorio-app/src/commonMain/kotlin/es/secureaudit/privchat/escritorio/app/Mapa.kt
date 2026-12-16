@@ -95,7 +95,7 @@ import es.secureaudit.privchat.escritorio.app.recursos.no_disponible
  * lógica: qué teselas, de dónde y cuándo lo decide el núcleo. Lo que cambia
  * aquí: la rueda del ratón hace zoom, «Abrir fuera» pasa por [AvisoEnlacePc]
  * (el aviso de enlace que el escritorio no tenía), y «Abrir con otra app de
- * mapas» (O82, decisión del usuario del 13-11) no es un `geo:` a secas, que
+ * mapas» (O82, decisión propia del 13-11) no es un `geo:` a secas, que
  * Windows y el iPhone no saben abrir: [abrirLugarFuera] usa `geo:` donde hay
  * quien lo abra y si no la app de mapas del sistema (Mapas de Windows, Apple
  * Maps); si no hay ninguna, se ofrece el enlace de OSM con su aviso.
@@ -525,7 +525,7 @@ private fun AvisoCopiado(modifier: Modifier = Modifier) {
 }
 
 /**
- * «Abrir en Google Maps» (decisión del usuario del 25-10-2026): por el aviso de
+ * «Abrir en Google Maps» (decisión propia del 25-10-2026): por el aviso de
  * enlace del PC con su texto propio; nunca solo ni al recibir.
  */
 @Composable

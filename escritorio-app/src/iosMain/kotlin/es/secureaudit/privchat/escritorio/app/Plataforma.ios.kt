@@ -462,7 +462,7 @@ private fun emojiComoImagen(texto: String, puntos: Double): Pair<ImageBitmap, Pa
     if (cacheEmoji.containsKey(clave)) return cacheEmoji[clave]
     val resultado = runCatching {
         val ns = platform.Foundation.NSString.create(string = texto)
-        // O34 (14-11): en el simulador de iOS 26.3 del Mac alquilado esto pinta
+        // O34 (14-11): en el simulador de iOS 26.3 del Mac esto pinta
         // «?»: UIKit pide `Core/AppleColorEmoji.ttc`, que en ese simulador no
         // existe (solo `CoreAddition/AppleColorEmoji-160px.ttc`), y cae en
         // LastResort. Pedir la fuente por su nombre no lo arregla (probado).

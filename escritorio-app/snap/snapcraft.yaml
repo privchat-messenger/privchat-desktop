@@ -1,0 +1,155 @@
+name: privchat
+title: PrivChat Messenger
+base: core22
+version: '1.3.0'
+summary: Encrypted messaging over Tor. No servers, no accounts, no phone number.
+description: |
+  PrivChat is an encrypted messenger that works without servers.
+
+  There is no account to create. No phone number, no email, no name. And there
+  is no server your conversations pass through: messages travel straight from
+  your computer to the other person's device over the Tor network.
+
+  To talk to someone you need their invitation, and they need yours. You
+  exchange them by scanning a QR code or passing along a piece of text. There
+  is no user directory: nobody can find you unless you have given them your
+  invitation.
+
+  For talking:
+
+  * Photos with captions (also from your webcam), voice notes and files.
+  * PDF from photos of papers, with no metadata.
+  * Serverless groups of up to 200 people, with polls, mentions and moderators.
+  * Broadcast channels: the publisher cannot tell who reads.
+  * Your contacts' stories, gone after 24 hours. There is no "seen".
+  * My notes, with a calendar and reminders.
+  * Reactions, edit and delete for everyone, pinned messages, scheduled
+    sending and disappearing messages.
+
+  Without internet:
+
+  * Talk in person on the same local network, even with no internet behind it.
+  * Carry pending messages in a file only your contact can open.
+  * The Mailbox: a computer at home keeps your messages while you are away,
+    sealed, and cannot read them.
+  * LoRa mesh: text by radio through a Meshtastic or MeshCore node, by USB or
+    over the network. Off by default.
+
+  The encryption, which is what sets us apart:
+
+  * Post-quantum from the first message: PQXDH (X25519 with ML-KEM-768) for
+    first contact, and every signature is double, Ed25519 and ML-DSA-65, both
+    required.
+  * Post-quantum healing: the Double Ratchet folds a fresh ML-KEM-768 secret
+    into every epoch, inside padding the packet already carried.
+  * A new key for every message (ChaCha20-Poly1305), with encrypted headers.
+  * Sealed sender, with an envelope born from the conversation itself: neither
+    a stolen key nor a quantum computer opens past envelopes.
+  * Prekeys renewed every week, with one-time keys.
+  * Every message is the same size, plus decoys at random intervals.
+  * Channels with key rotation, and fingerprint verification in person.
+  * Tor through arti, with vanguards on the onion service circuits.
+
+  On this computer:
+
+  * Local database encrypted with SQLCipher, opened with your passphrase
+    (Argon2id); optional PIN and a panic PIN that wipes everything.
+  * Photos, videos and voice notes, decrypted in memory and never written to
+    disk in the clear.
+  * Tor bridges included, with obfs4 for where Tor is blocked.
+
+  No ads, no analytics, no trackers and no server of ours. PrivChat also exists
+  for Android, Windows, macOS and iPhone, and they all speak the same protocol.
+
+  More at https://privchat.wiki
+
+grade: stable
+# Confinamiento ESTRICTO: la app solo toca su carpeta y lo que el usuario elija.
+# Es la misma idea que el sandbox de la Mac App Store y cumple la premisa: aqui
+# la seguridad sube, no baja.
+confinement: strict
+license: Proprietary
+contact: https://privchat.wiki
+website: https://privchat.wiki
+source-code: https://privchat.wiki
+issues: https://privchat.wiki
+
+apps:
+  privchat:
+    # La imagen de jpackage se vuelca tal cual: su lanzador y su propio Java.
+    command: bin/PrivChat
+    extensions: [gnome]
+    common-id: es.secureaudit.privchat
+    environment:
+      # El puente de sonido (ver la parte `sonido`). Sin estas dos variables
+      # ALSA busca sus complementos en `/usr/lib/...` del sistema base, donde
+      # no hay ninguno, e intenta abrir la tarjeta a pelo: dentro del
+      # confinamiento eso no llega a ningun sitio.
+      ALSA_CONFIG_PATH: $SNAP/etc/asound.conf
+      # La arquitectura va escrita porque solo se publica amd64; si algun dia
+      # se compila para arm64, aqui hay que cambiarla.
+      ALSA_PLUGIN_DIR: $SNAP/usr/lib/x86_64-linux-gnu/alsa-lib
+    plugs:
+      # El enlace de invitación (docs/diseno-enlace-invitacion.md §3): para
+      # que el escritorio registre privchat: hace falta la interfaz desktop.
+      - desktop
+      # Tor sale a internet; `network-bind` es para los sockets locales que
+      # abren arti, lyrebird y el servidor que sirve los videos a la ventana.
+      - network
+      - network-bind
+      # Elegir y guardar adjuntos. El dialogo del sistema tambien pasa por aqui.
+      - home
+      - removable-media
+      # Notas de voz y reproducirlas; camara para el QR y las fotos.
+      - audio-playback
+      - audio-record
+      - camera
+      # «En persona» por Bluetooth LE con BlueZ (opción A de
+      # docs/diseno-bluetooth-pc.md). No se conecta sola: sin ella sale
+      # «No disponible» hasta que el usuario haga `snap connect privchat:bluez`.
+      - bluez
+      - opengl
+
+parts:
+  privchat:
+    plugin: dump
+    # La imagen que deja `./gradlew :escritorio-app:createDistributable`.
+    source: build/compose/binaries/main/app/PrivChat
+    stage-packages:
+      # Lo que la app carga con dlopen y por eso no se detecta solo: el sonido
+      # de las notas de voz y la GTK con la que JavaFX abre la ventana del
+      # video. El descodificador de H.264 lo pone el sistema del usuario.
+      - libasound2
+      - libgtk-3-0
+    prime:
+      - -etc
+      - -usr/share/doc
+  sonido:
+    # **El puente entre ALSA y PulseAudio.**
+    #
+    # El audio de la app lo hace Java (`javax.sound`), que en Linux habla
+    # ALSA. Dentro del snap el sonido no es ALSA: el permiso `audio-playback`
+    # deja un zocalo de PulseAudio y nada mas. En un sistema normal ese salto
+    # lo da un complemento de ALSA que viene instalado; aqui hay que traerlo.
+    #
+    # Sin esto (comprobado en la revision 1, 21-09-2026) las notas de voz que
+    # llegan no suenan, y al arrancar no se ve ninguna entrada de audio, asi
+    # que el boton del microfono no aparece siquiera. Un sintoma por sentido,
+    # una sola causa.
+    plugin: nil
+    stage-packages:
+      - libasound2-plugins
+    override-build: |
+      craftctl default
+      mkdir -p "$CRAFT_PART_INSTALL/etc"
+      # Entrada y salida por defecto, a PulseAudio. Es todo lo que hace falta:
+      # el resto de la configuracion de ALSA no se usa para esto.
+      printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' \
+        > "$CRAFT_PART_INSTALL/etc/asound.conf"
+  escritorio:
+    plugin: nil
+    after: [privchat]
+    override-build: |
+      # Nada que construir: la entrada de menu y el icono viven en snap/gui/,
+      # que snapcraft copia a meta/gui/ y es de donde la tienda saca la ficha.
+      true

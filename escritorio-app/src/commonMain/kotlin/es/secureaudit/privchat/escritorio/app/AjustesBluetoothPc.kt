@@ -69,7 +69,7 @@ internal fun bluetoothPorDefecto(lista: List<BluetoothDelPc>): BluetoothDelPc? =
     lista.firstOrNull { it.nombre == "hci0" } ?: lista.minByOrNull { it.nombre }
 
 /**
- * «Bluetooth» en Ajustes → Sin internet, solo en el PC (decisión del usuario
+ * «Bluetooth» en Ajustes → Sin internet, solo en el PC (decisión propia
  * del 13-11-2026: «puede que tengamos uno en el PC y conectemos otro por USB
  * que queramos usar; debe poderse elegir»). Con varios, se elige; con uno, se
  * ve sin poder cambiarlo (siempre en macOS, que usa el del sistema); sin

@@ -128,8 +128,7 @@ import es.secureaudit.privchat.escritorio.app.recursos.no_disponible
 
 /**
  * Los grupos de Ajustes del escritorio y del iPhone, los mismos y en el mismo
- * orden que en Android (2.22.0 / 1.14.0, pedido del usuario: «que se
- * encuentren las cosas»). Cada uno con su icono, su nombre y una línea de lo
+ * orden que en Android (2.22.0 / 1.14.0). Cada uno con su icono, su nombre y una línea de lo
  * que hay dentro. Mapas, Soporte y PrivChat son una sección cada uno; los
  * demás, su fichero (AjustesAparienciaPc.kt, AjustesConexionPc.kt).
  */

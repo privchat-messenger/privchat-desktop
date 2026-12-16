@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plantilla del manifiesto MSIX de PrivChat escritorio.
+
+  `jpackage` no sabe hacer MSIX — solo app-image, .exe, .msi, .deb y .rpm —,
+  asi que este fichero se mantiene a mano y `construir.py` lo rellena.
+
+  LOS TRES VALORES QUE NO NOS PODEMOS INVENTAR van marcados con @ y salen de
+  Partner Center (Product management > Product identity) DESPUES de reservar el
+  nombre. Se copian literalmente, con sus mayusculas. Si no cuadran, Partner
+  Center rechaza la subida con "Package acceptance validation error".
+
+  Decisiones que conviene no volver a discutir:
+
+  - **NO se pide `unvirtualizedResources`.** Sin ella, el perfil de un usuario
+    nuevo vive dentro del paquete y **desinstalar lo borra**, que es justo el
+    comportamiento de Android y el que queremos: quien desinstala una aplicacion
+    de privacidad no quiere que le queden los ficheros. Microsoft ademas dice de
+    esa capacidad que no es para esto, "because it could compromise the system's
+    ability to uninstall cleanly". Medido el 2026-09-12: si el perfil YA existe
+    en la ruta real (usuario que venia del .msi) el contenedor lo usa tal cual y
+    no se pierde nada.
+  - **`webcam` hay que declararla a mano.** Convertir el .msi por captura no la
+    anade, y sin ella el escaner de QR queda muerto en la version de la Store.
+  - **MinVersion 10.0.18362.0**: por debajo (Windows 10 <= 1809) la
+    virtualizacion de AppData se comportaba distinto — copia al escribir — y
+    eso si haria divergir el perfil del .msi y el del .msix.
+  - **Sin SplashScreen**: es de aplicaciones UWP; una de escritorio a pantalla
+    completa (`Windows.FullTrustApplication`) no la usa.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  IgnorableNamespaces="uap rescap desktop2">
+
+  <Identity
+      Name="@IDENTIDAD_NOMBRE@"
+      Publisher="@IDENTIDAD_PUBLISHER@"
+      Version="@VERSION@"
+      ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>PrivChat</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_VISIBLE@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <!-- Los mismos cuatro idiomas que la aplicacion, desde el primer dia. -->
+  <Resources>
+    <Resource Language="es-ES" />
+    <Resource Language="en-US" />
+    <Resource Language="ru-RU" />
+    <Resource Language="zh-CN" />
+  </Resources>
+
+  <Applications>
+    <Application Id="PrivChat" Executable="PrivChat.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+          DisplayName="PrivChat"
+          Description="Mensajeria cifrada por Tor, sin servidor y sin cuentas"
+          BackgroundColor="#0B0E11"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+            Square71x71Logo="Assets\Square71x71Logo.png"
+            Square310x310Logo="Assets\Square310x310Logo.png"
+            Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <!--
+        El enlace de invitación (docs/diseno-enlace-invitacion.md §3): en
+        Windows no hay https verificado sin una lista en la web con el nombre
+        de familia del paquete, así que la página /i ofrece «Abrir en
+        PrivChat» hacia privchat:… y este es el manejador.
+      -->
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="privchat">
+            <uap:DisplayName>PrivChat</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <!--
+    «En persona» (docs/diseno-sin-internet.md §6.3): con el modo encendido,
+    PrivChat escucha una baliza UDP en el puerto 47142 y acepta un TCP en un
+    puerto efimero de la red local. Sin estas reglas el cortafuegos de Windows
+    lo bloquea y el enlace no se forma nunca (fallo 83). Todos los perfiles a
+    proposito: el punto de acceso de un telefono suele quedar como red
+    PUBLICA, y es justo el caso de uso. No abre nada mientras el modo esta
+    apagado (no hay nadie escuchando), y lo que escucha no contesta a quien
+    no tenga el secreto del par.
+  -->
+  <Extensions>
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="PrivChat.exe">
+        <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="47142" LocalPortMax="47142" Profile="all" />
+        <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="all" />
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <Capabilities>
+    <!-- Aplicacion de escritorio de confianza plena. Restringida, pero desde
+         2018 no necesita permiso previo: solo justificarla al enviar. -->
+    <rescap:Capability Name="runFullTrust" />
+    <!-- Salir a la red: Tor. -->
+    <Capability Name="internetClient" />
+    <!-- La red local de «En persona» (docs/diseno-sin-internet.md). Con
+         runFullTrust no hay contenedor que lo exija, pero la ficha de la
+         Store dice lo que la app hace de verdad. -->
+    <Capability Name="privateNetworkClientServer" />
+    <!-- Escanear codigos QR para anadir contactos. -->
+    <DeviceCapability Name="webcam" />
+    <!-- Notas de voz y llamadas. Sin esto Windows no da el micro a la app
+         empaquetada y una llamada mandaria silencio sin decir nada. -->
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>
