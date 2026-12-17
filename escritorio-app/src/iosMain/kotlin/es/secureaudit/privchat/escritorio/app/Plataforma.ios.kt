@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import es.secureaudit.p2pmsg.Registro
 import es.secureaudit.p2pmsg.comun.Fichero
+import es.secureaudit.p2pmsg.comun.borrarRecursivo
 import es.secureaudit.p2pmsg.transport.PuentesTexto
 import es.secureaudit.p2pmsg.transport.TorTransport
 import es.secureaudit.privchat.escritorio.ServiciosEscritorio
@@ -157,6 +158,27 @@ actual object Ficheros {
         return dir
     }
 
+    private val carpetaDeEntrada get() = NSTemporaryDirectory().trimEnd('/') + "/privchat-entrada"
+
+    /**
+     * iOS borra la copia del selector **a los 60 segundos** de elegirla (medido
+     * el 17-12-2026, implementacion.md §4.192): quien tardaba más de un minuto
+     * en teclear las 13 palabras y el PIN se quedaba sin restaurar. Se pasa a
+     * una carpeta nuestra, donde vive hasta [terminar].
+     */
+    private fun quedarsela(copia: Fichero): Fichero {
+        val sub = Fichero("$carpetaDeEntrada/${platform.Foundation.NSUUID().UUIDString}")
+        sub.mkdirs()
+        proteger(sub.getPath())
+        val propia = Fichero(sub, copia.getName())
+        return if (copia.renameTo(propia)) propia else copia
+    }
+
+    /** Lo que quedara de un proceso anterior: al arrancar nadie lo está leyendo. */
+    fun limpiarEntrada() {
+        Fichero(carpetaDeEntrada).borrarRecursivo()
+    }
+
     private fun nombreSeguro(sugerido: String): String {
         val limpio = sugerido.substringAfterLast('/').substringAfterLast('\\').trim()
         return if (limpio.isEmpty() || limpio == "." || limpio == "..") "adjunto" else limpio
@@ -181,7 +203,7 @@ actual object Ficheros {
         val selector = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeItem), asCopy = true)
         val presentado = presentar(selector) { urls ->
             val ruta = urls.firstOrNull()?.path
-            val copia = ruta?.let { Fichero(it) }?.takeIf { it.isFile() }
+            val copia = ruta?.let { Fichero(it) }?.takeIf { it.isFile() }?.let(::quedarsela)
             if (copia != null) proteger(copia.getPath())
             alElegir(copia)
         }
@@ -217,6 +239,7 @@ actual object Ficheros {
         if (!pendientesDeEntrega.remove(fichero.getPath())) {
             // Venia de `abrir`: la copia del selector ya no hace falta.
             fichero.delete()
+            fichero.getParentFile()?.takeIf { it.getPath().startsWith("$carpetaDeEntrada/") }?.delete()
             return
         }
         if (!fichero.exists()) return

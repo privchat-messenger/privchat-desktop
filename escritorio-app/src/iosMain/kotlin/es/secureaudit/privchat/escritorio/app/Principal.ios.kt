@@ -29,6 +29,8 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
 ) {
     // `--estrenar` lo pasa `simctl launch` en las pruebas del simulador, donde
     // no hay quien pulse «Crear»; una app instalada por la App Store no lo lleva.
+    // Las copias del selector de ficheros que dejara un proceso anterior.
+    androidx.compose.runtime.remember { Ficheros.limpiarEntrada(); true }
     val argumentos = NSProcessInfo.processInfo.arguments
     val dePrueba = argumentos.contains("--estrenar")
     // Las capturas de la App Store (iosApp/capturas.sh): `--demo=<idioma>`

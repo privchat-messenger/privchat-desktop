@@ -586,17 +586,19 @@ private fun DialogoCompletarCopia(servicios: ServiciosEscritorio, alCerrar: () -
         if (it.adjuntosNoTraidos > 0) texto += " " + stringResource(Res.string.copia_completar_sin_clave, it.adjuntosNoTraidos)
         alMensaje(texto); hecho = null; alCerrar()
     }
+    // Cerrar sin terminar: en el iPhone, fuera la copia elegida.
+    val cancelar = { fichero?.let(Ficheros::terminar); alCerrar() }
     val error = fallo?.let { errorDeFrase(it) }
     val conPin = servicios.conDispositivo && runCatching { servicios.pinActivo() }.getOrDefault(false)
     AlertDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        onDismissRequest = { if (!trabajando) alCerrar() },
+        onDismissRequest = { if (!trabajando) cancelar() },
         title = { Text(stringResource(Res.string.copia_completar)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(Res.string.copia_completar_cuerpo), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = { Ficheros.abrir(tituloElegir) { f -> fichero = f } }) { Text(fichero?.getName() ?: stringResource(Res.string.copia_elegir_fichero)) }
+                TextButton(enabled = !trabajando, onClick = { Ficheros.abrir(tituloElegir) { f -> fichero?.let(Ficheros::terminar); fichero = f } }) { Text(fichero?.getName() ?: stringResource(Res.string.copia_elegir_fichero)) }
                 CampoFrase(frase, { frase = it; fallo = null }, error)
                 if (conPin) {
                     Spacer(Modifier.height(6.dp))
@@ -625,12 +627,12 @@ private fun DialogoCompletarCopia(servicios: ServiciosEscritorio, alCerrar: () -
                         }
                     }
                     trabajando = false
-                    Ficheros.terminar(f)
-                    r.onSuccess { hecho = it }.onFailure { fallo = it; Registro.w("Copia", "Completar fallo", it) }
+                    // Si falla (una palabra o el PIN mal), el fichero hace falta para el segundo intento.
+                    r.onSuccess { Ficheros.terminar(f); hecho = it }.onFailure { fallo = it; Registro.w("Copia", "Completar fallo", it) }
                 }
             }) { Text(stringResource(Res.string.copia_completar)) }
         },
-        dismissButton = { TextButton(enabled = !trabajando, onClick = alCerrar) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { TextButton(enabled = !trabajando, onClick = cancelar) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 
@@ -679,6 +681,8 @@ internal fun DialogoRestaurarCopia(
     var vistaMudanza by remember { mutableStateOf<Mudanza.Manifiesto?>(null) }
     var confirmado by remember { mutableStateOf(false) }
     val tituloElegir = stringResource(Res.string.copia_elegir_fichero)
+    // Cerrar sin terminar: en el iPhone, fuera la copia elegida.
+    val cancelar = { fichero?.let(Ficheros::terminar); alCerrar() }
     val error = fallo?.let { if (esMudanza) textoDeErrorDeMudanza(it) else errorDeFrase(it) }
     val abierta = vista != null || vistaMudanza != null
 
@@ -699,7 +703,7 @@ internal fun DialogoRestaurarCopia(
 
     AlertDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        onDismissRequest = { if (!trabajando) alCerrar() },
+        onDismissRequest = { if (!trabajando) cancelar() },
         title = { Text(stringResource(if (esMudanza) Res.string.mudanza_importar_titulo else Res.string.copia_restaurar_titulo)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -708,6 +712,7 @@ internal fun DialogoRestaurarCopia(
                 if (!abierta) {
                     TextButton(onClick = {
                         Ficheros.abrir(tituloElegir) { f ->
+                            fichero?.let(Ficheros::terminar)
                             fichero = f
                             fallo = null
                             esMudanza = f != null && runCatching { f.abrirLectura().use { e -> val b = ByteArray(8); e.leerHasta(b, 0, 8); Restaurador.esMudanza(b) } }.getOrDefault(false)
@@ -827,14 +832,14 @@ internal fun DialogoRestaurarCopia(
                         ambito.launch {
                             val r = withContext(Dispatchers.Default) { runCatching { colocar(dir, dispositivo) } }
                             trabajando = false
-                            Ficheros.terminar(f)
-                            r.onSuccess { alCerrar(); alAbrir(it) }.onFailure { fallo = it; Registro.w("Copia", "Restaurar fallo", it) }
+                            // Si falla (el PIN mal), el fichero hace falta para el segundo intento.
+                            r.onSuccess { Ficheros.terminar(f); alCerrar(); alAbrir(it) }.onFailure { fallo = it; Registro.w("Copia", "Restaurar fallo", it) }
                         }
                     }
                 }) { Text(stringResource(if (esMudanza) Res.string.mudanza_importar_confirmar else Res.string.copia_restaurar_boton)) }
             }
         },
-        dismissButton = { TextButton(enabled = !trabajando, onClick = alCerrar) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { TextButton(enabled = !trabajando, onClick = cancelar) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 

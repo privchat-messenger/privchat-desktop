@@ -311,6 +311,7 @@ fun CabeceraChat(
                 // abrir el paquete se hace fuera de él.
                 if (fichero != null) ambito.launch(Dispatchers.IO) {
                     val resultado = runCatching { servicios.engine.importarPaquete(fichero.leerBytes()) }.getOrNull()
+                    Ficheros.terminar(fichero)
                     paqueteRecibido = if (resultado == null) {
                         Triple(null, 0, 0)
                     } else {
