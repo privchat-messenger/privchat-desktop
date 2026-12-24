@@ -1,5 +1,13 @@
 package es.secureaudit.privchat.escritorio.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import es.secureaudit.privchat.escritorio.app.recursos.cuaderno_poner
+import es.secureaudit.privchat.escritorio.app.recursos.cuaderno_cambiar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.sp
 import es.secureaudit.privchat.escritorio.app.recursos.ic_seleccion
@@ -52,6 +60,8 @@ import es.secureaudit.privchat.escritorio.app.recursos.delete_msg_text
 import es.secureaudit.privchat.escritorio.app.recursos.eliminar_todos_texto
 import es.secureaudit.privchat.escritorio.app.recursos.eliminar_todos_titulo
 import es.secureaudit.privchat.escritorio.app.recursos.delete_msg_title
+import es.secureaudit.privchat.escritorio.app.recursos.delete_note_text
+import es.secureaudit.privchat.escritorio.app.recursos.delete_note_title
 import es.secureaudit.privchat.escritorio.app.recursos.forward_none
 import es.secureaudit.privchat.escritorio.app.recursos.forward_title
 import es.secureaudit.privchat.escritorio.app.recursos.group_reply_private
@@ -226,6 +236,21 @@ fun MenuMensaje(
                 text = { Text(stringResource(if (m.agenda == null) Res.string.agenda_poner_fecha else Res.string.agenda_cambiar_fecha)) },
                 onClick = { alCerrar(); onFecha(m) },
             )
+            // El cuaderno de la nota (docs/diseno-diario-notas.md §8.2).
+            LocalCuadernos.current?.let { cuadernos ->
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.size(12.dp).clip(CircleShape)
+                                    .background(COLORES_ETIQUETA.getOrNull(m.etiqueta - 1) ?: MaterialTheme.colorScheme.onSurfaceVariant),
+                            )
+                        }
+                    },
+                    text = { Text(stringResource(if (m.etiqueta == 0) Res.string.cuaderno_poner else Res.string.cuaderno_cambiar)) },
+                    onClick = { alCerrar(); cuadernos.alElegir(m) },
+                )
+            }
         }
         // Editar: solo lo propio, solo texto, nunca una lapida ni una
         // encuesta, y solo si el permiso de edicion del grupo esta abierto.
@@ -351,6 +376,8 @@ fun DialogoEliminar(
     m: MessageUi,
     chatId: String,
     paraTodos: Boolean,
+    // En Mis notas no hay «otro extremo»: la nota se borra y ya.
+    esNotas: Boolean = false,
     alCerrar: () -> Unit,
 ) {
     val ambito = rememberCoroutineScope()
@@ -365,14 +392,22 @@ fun DialogoEliminar(
         title = {
             Text(
                 stringResource(
-                    if (paraTodos) Res.string.eliminar_todos_titulo else Res.string.delete_msg_title,
+                    when {
+                        paraTodos -> Res.string.eliminar_todos_titulo
+                        esNotas -> Res.string.delete_note_title
+                        else -> Res.string.delete_msg_title
+                    },
                 ),
             )
         },
         text = {
             Text(
                 stringResource(
-                    if (paraTodos) Res.string.eliminar_todos_texto else Res.string.delete_msg_text,
+                    when {
+                        paraTodos -> Res.string.eliminar_todos_texto
+                        esNotas -> Res.string.delete_note_text
+                        else -> Res.string.delete_msg_text
+                    },
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )

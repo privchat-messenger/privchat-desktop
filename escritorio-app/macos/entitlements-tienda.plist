@@ -58,5 +58,15 @@
     <true/>
     <key>com.apple.security.cs.allow-jit</key>
     <true/>
+    <!--
+      La carpeta común con la extensión de compartir (docs/diseno-diario-notas.md,
+      J33; compartir/entitlements.plist): ahí deja «Guardar en Mis notas» su
+      depósito sellado. Identificador «de macOS» (equipo delante): no pide
+      perfil ni nada en el portal de Apple.
+    -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>YOURTEAMID.es.secureaudit.privchat</string>
+    </array>
 </dict>
 </plist>

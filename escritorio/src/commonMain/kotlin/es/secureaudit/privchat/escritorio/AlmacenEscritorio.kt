@@ -505,6 +505,15 @@ class AlmacenEscritorio private constructor(
                 m.hijos()?.forEach { SecureDelete.wipe(it) }
                 m.borrarRecursivo()
             }
+            // El depósito de «Guardar desde otras apps» (docs/diseno-diario-notas.md §5.3): la privada se fue con la
+            // base, así que lo sellado ya es ruido; se borra para que no quede ni cuántos había. En el iPhone y en
+            // el Mac la carpeta está fuera del perfil, en el contenedor del grupo.
+            runCatching { carpetaDeDeposito(dir)?.let { DepositoNotas.destruir(it) } }
+            Fichero(dir, DepositoNotas.CARPETA).borrarRecursivo()
+            Fichero(dir, DepositoNotas.TEMPORAL).let { t ->
+                t.hijos()?.forEach { s -> s.hijos()?.forEach { n -> n.hijos()?.forEach { SecureDelete.wipe(it) } } }
+                t.borrarRecursivo()
+            }
             Fichero(dir, "tor_state").borrarRecursivo()
             Fichero(dir, "tor_cache").borrarRecursivo()
             Fichero(dir, ColocadorDeDirectorio.MARCA_RESTAURANDO).delete()

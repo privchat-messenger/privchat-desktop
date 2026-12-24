@@ -37,6 +37,22 @@ object RutasIos {
         return Fichero(soporte.trimEnd('/') + "/PrivChat")
     }
 
+    /** La carpeta del depósito sellado: excluida de la copia y con `completeUnlessOpen` ([prepararCarpetaDeDeposito]). */
+    fun prepararDeposito(dir: Fichero) {
+        if (!dir.exists()) dir.mkdirs()
+        memScoped {
+            val error = alloc<ObjCObjectVar<NSError?>>()
+            val url = NSURL.fileURLWithPath(dir.getPath(), isDirectory = true)
+            if (!url.setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = error.ptr)) {
+                Registro.w(TAG, "No se pudo excluir el depósito de la copia de iCloud: ${error.value?.localizedDescription}")
+            }
+            val atributos = mapOf<Any?, Any?>(NSFileProtectionKey to platform.Foundation.NSFileProtectionCompleteUnlessOpen)
+            if (!NSFileManager.defaultManager.setAttributes(atributos, ofItemAtPath = dir.getPath(), error = error.ptr)) {
+                Registro.w(TAG, "No se pudo proteger el depósito: ${error.value?.localizedDescription}")
+            }
+        }
+    }
+
     fun protegerYExcluirDeCopias(dir: Fichero): Boolean {
         if (!dir.exists()) dir.mkdirs()
         var bien = true

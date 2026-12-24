@@ -34,7 +34,7 @@ done
 echo "jar firmados por dentro"
 
 # 2. lyrebird hereda el sandbox del padre; el resto de nativas, firma normal.
-find PrivChat.app -type f \( -name "*.dylib" -o -name "*.so" -o -perm +111 \) ! -path "*/Contents/MacOS/PrivChat" -print0 |
+find PrivChat.app -type f \( -name "*.dylib" -o -name "*.so" -o -perm +111 \) ! -path "*/Contents/MacOS/PrivChat" ! -path "*/Contents/PlugIns/*" -print0 |
   while IFS= read -r -d '' F; do
     TIPO=$(file "$F")
     echo "$TIPO" | grep -q "Mach-O" || continue
@@ -48,6 +48,27 @@ find PrivChat.app -type f \( -name "*.dylib" -o -name "*.so" -o -perm +111 \) ! 
     fi
   done
 echo "nativas firmadas (los ejecutables, con herencia del sandbox)"
+
+# 2b. La extension de compartir (docs/diseno-diario-notas.md, J33), si el paquete
+#     la trae (compartir/construir.sh): es un paquete anidado con SUS derechos
+#     (sandbox y grupo), no los heredados. PERFIL_COMPARTIR es su perfil de la
+#     tienda (identificador es.secureaudit.privchat.compartir): con el lleva
+#     identificador y vale para TestFlight; sin el se firma igual y se avisa.
+EXT=PrivChat.app/Contents/PlugIns/PrivChatCompartir.appex
+if [ -d "$EXT" ]; then
+  PERFIL_COMPARTIR=${PERFIL_COMPARTIR:-$HOME/apple/privchat-mac-compartir.provisionprofile}
+  DER_EXT=$D/compartir.plist
+  cp "$(dirname "$DERECHOS")/compartir/entitlements.plist" "$DER_EXT"
+  if [ -f "$PERFIL_COMPARTIR" ]; then
+    cp "$PERFIL_COMPARTIR" "$EXT/Contents/embedded.provisionprofile"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string YOURTEAMID.es.secureaudit.privchat.compartir" \
+      -c "Add :com.apple.developer.team-identifier string YOURTEAMID" "$DER_EXT"
+  else
+    echo "AVISO: sin perfil de la extension en $PERFIL_COMPARTIR; va firmada sin identificador"
+  fi
+  codesign --force --options runtime --timestamp --entitlements "$DER_EXT" -s "$APP_ID" "$EXT"
+  echo "extension de compartir firmada"
+fi
 
 # 3. El paquete entero con los derechos de la tienda.
 codesign --force --options runtime --timestamp --entitlements "$DERECHOS" -s "$APP_ID" PrivChat.app

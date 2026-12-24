@@ -83,9 +83,11 @@ internal fun rangosCoincidencia(original: String, consultaNormalizada: String): 
 }
 
 /** Si un mensaje casa con la búsqueda: su texto, el pie de su foto o el nombre de su archivo. */
-internal fun coincideBusqueda(m: MessageUi, consultaNormalizada: String): Boolean {
+internal fun coincideBusqueda(m: MessageUi, consultaNormalizada: String, voz: String? = null): Boolean {
     if (consultaNormalizada.isEmpty() || m.borradoRemoto) return false
     if (normalizarBusqueda(m.body).contains(consultaNormalizada)) return true
+    // Mis notas: lo transcrito de una nota de voz también se busca (docs/diseno-diario-notas.md §8.1).
+    if (voz != null && normalizarBusqueda(voz).contains(consultaNormalizada)) return true
     val a = m.attachment ?: return false
     return normalizarBusqueda(a.pie).contains(consultaNormalizada) ||
         (!a.unaVez && normalizarBusqueda(a.name).contains(consultaNormalizada))

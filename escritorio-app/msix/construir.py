@@ -71,6 +71,30 @@ def version_del_gradle():
     raise SystemExit("No encuentro packageVersion en " + ruta)
 
 
+def cfg_sin_relanzar(origen):
+    """El PrivChat.cfg del paquete, con `win.norestart=true`.
+
+    El lanzador de jpackage se relanza a si mismo como proceso hijo (para
+    meter la carpeta `app` en el PATH) y la JVM vive en el hijo. Windows
+    entrega la activacion de «Compartir» al proceso que lanzo, el padre, asi
+    que el hijo no la ve nunca y se abre la app normal en vez de la hoja
+    «Guardar en Mis notas» (medido el 24-12-2026, docs/diseno-diario-notas.md
+    J45). Sin relanzar, la JVM es el proceso activado. El PATH no hace falta:
+    ninguna nativa del paquete depende de otra de la carpeta `app` (dumpbin
+    /dependents, misma fecha). Solo en el .msix: el .msi no sale en la hoja.
+    """
+    texto = io.open(origen, encoding="utf-8", newline="").read()
+    marca = "[Application]"
+    if "win.norestart" not in texto:
+        if marca not in texto:
+            raise SystemExit("PrivChat.cfg no tiene la seccion [Application]: " + origen)
+        salto = "\r\n" if "\r\n" in texto else "\n"
+        texto = texto.replace(marca + salto, marca + salto + "win.norestart=true" + salto, 1)
+    destino = os.path.join(TRABAJO, "PrivChat.cfg")
+    io.open(destino, "w", encoding="utf-8", newline="").write(texto)
+    return destino
+
+
 def main():
     salida = None
     if "--salida" in sys.argv:
@@ -112,6 +136,8 @@ def main():
                 continue
             origen = os.path.join(raiz, nombre)
             dentro = os.path.relpath(origen, IMAGEN)
+            if dentro.lower() == os.path.join("app", "privchat.cfg"):
+                origen = cfg_sin_relanzar(origen)
             lineas.append('"%s" "%s"' % (origen, dentro))
             cuantos += 1
     activos = os.path.join(AQUI, "Assets")

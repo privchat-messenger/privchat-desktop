@@ -39,6 +39,19 @@ actual fun tomarCerrojoDeCarpeta(fichero: Fichero): CerrojoDeCarpeta? = CerrojoD
 
 actual fun marcarFueraDeCopias(dir: Fichero): Boolean = RutasIos.protegerYExcluirDeCopias(dir)
 
+/** El contenedor del grupo de apps: lo único que ven la app y su extensión de compartir (§5.4). */
+actual fun carpetaDeDeposito(dir: Fichero): Fichero? =
+    platform.Foundation.NSFileManager.defaultManager
+        .containerURLForSecurityApplicationGroupIdentifier("group.es.secureaudit.privchat")?.path
+        ?.let { Fichero(Fichero(it), DepositoNotas.CARPETA) }
+
+/**
+ * Fuera de la copia de iCloud y con `completeUnlessOpen`: la extensión puede
+ * crear un depósito con el aparato bloqueado y nadie lo reabre hasta que se
+ * desbloquee (§5.4).
+ */
+actual fun prepararCarpetaDeDeposito(carpeta: Fichero) = RutasIos.prepararDeposito(carpeta)
+
 /** El perfil vive en Application Support, que iCloud no sincroniza como carpeta (solo copiaria, y esta excluido). */
 actual fun nubeQueLaSincroniza(dir: Fichero): String? = null
 

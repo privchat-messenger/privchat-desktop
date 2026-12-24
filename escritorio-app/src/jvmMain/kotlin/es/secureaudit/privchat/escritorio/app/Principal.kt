@@ -30,6 +30,15 @@ fun main(args: Array<String>) {
         EnlacePc.dejar(dir, enlace)
         if (!EnlacePc.perfilLibre(dir)) return
     }
+    // «Compartir» de Windows hacia PrivChat (docs/diseno-diario-notas.md, J33):
+    // a este proceso lo lanzó la hoja de compartir. No abre el almacén ni
+    // arranca Tor: enseña la hoja de «Guardar en Mis notas», sella lo
+    // compartido en el depósito del perfil y se va; lo recoge la ventana que
+    // tenga el almacén abierto, o la próxima que lo abra.
+    CompartirPc.deEstaActivacion(args)?.let { compartido ->
+        Dibujo.aplicar(dir)
+        return CompartirPc.atender(dir, compartido)
+    }
     // La autoprueba del paquete de la Mac App Store: sin ventana, porque el
     // Mac no tiene sesion grafica nuestra y porque lo que hay que
     // ver es si el SANDBOX deja hacer el trabajo: escribir el almacen en el
@@ -84,6 +93,8 @@ fun main(args: Array<String>) {
     val pantalla = if (conDatos) args.getOrNull(args.indexOf("--pantalla") + 1).takeIf { args.contains("--pantalla") } else null
     // `--apariencia <texto>`: Ajustes → Apariencia para las capturas (fase 3 de docs/diseno-apariencia.md).
     val apariencia = if (conDatos) args.getOrNull(args.indexOf("--apariencia") + 1).takeIf { args.contains("--apariencia") } else null
+    // `--deposito`: enciende «Guardar desde otras apps» al abrir el almacén, para probar la recogida sin pulsar.
+    depositoDePrueba = conDatos && args.contains("--deposito")
     // Con la app abierta, el enlace llega por el fichero del perfil (otro
     // proceso lo deja) o, en el Mac, por el manejador de URL del sistema.
     EnlacePc.registrarEsquema()

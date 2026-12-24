@@ -48,6 +48,12 @@ import es.secureaudit.privchat.escritorio.app.recursos.mudanza_importando
 import org.jetbrains.compose.resources.stringResource
 
 /**
+ * Puerta de prueba (`--deposito`: en el simulador del iPhone junto a `--estrenar`, en el PC junto a `--datos`): enciende «Guardar desde otras apps»
+ * al abrir el almacén, para probar la extensión de compartir sin pulsar. Un aparato de verdad nunca la pone.
+ */
+internal var depositoDePrueba = false
+
+/**
  * La raiz de la interfaz, comun al PC y al iPhone: el tema y, debajo, la
  * entrada (crear o abrir el almacen) o la pantalla principal. Lo que cambia
  * por plataforma es quien la monta: la ventana de `Principal.kt` en la JVM,
@@ -334,6 +340,17 @@ internal fun Aplicacion(
                 IdentidadEstrenada.huella = null
                 falloEnUnPaso = peticion.esMudanza to e
             }
+        }
+    }
+    // «Guardar desde otras apps» (docs/diseno-diario-notas.md §5.3 B): lo que la extensión de compartir o el
+    // otro proceso dejaron sellado pasa a «Mis notas» en cuanto el almacén está abierto, y mientras lo esté.
+    LaunchedEffect(abiertos) {
+        val s = abiertos ?: return@LaunchedEffect
+        if (s.deposito == null) return@LaunchedEffect
+        if (depositoDePrueba) withContext(Dispatchers.IO) { runCatching { s.deposito?.poner(true) } }
+        while (true) {
+            kotlinx.coroutines.delay(2_000)
+            withContext(Dispatchers.IO) { runCatching { recogerDeposito(s) } }
         }
     }
     // Las copias de envios grandes que ya no usa nadie (iPhone), una vez por apertura.

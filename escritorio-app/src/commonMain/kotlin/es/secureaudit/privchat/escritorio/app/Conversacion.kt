@@ -130,6 +130,8 @@ import es.secureaudit.privchat.chat.nuevoIdDeMensaje
 import es.secureaudit.p2pmsg.comun.Fichero
 import es.secureaudit.p2pmsg.comun.abrirEscritura
 import es.secureaudit.p2pmsg.comun.absolutePath
+import es.secureaudit.p2pmsg.comun.borrarRecursivo
+import es.secureaudit.p2pmsg.comun.parentFile
 import es.secureaudit.p2pmsg.comun.ahoraMs
 import es.secureaudit.p2pmsg.comun.formatearDecimales
 import es.secureaudit.p2pmsg.comun.leerBytes
@@ -253,6 +255,8 @@ fun Conversacion(
     respuestaInicial: MessageUi? = null,
     /** Desde la agenda de Mis notas: abrir el chat de un recordatorio o de un envio programado. */
     alAbrirChat: (String) -> Unit = {},
+    /** Mis notas: abrir «Mi perfil» al tocar la cabecera. */
+    alMiPerfil: (() -> Unit)? = null,
     /** §19.9 (O115): abierto desde un resultado de la lista: la búsqueda puesta y ese mensaje como actual. */
     busquedaInicial: BusquedaInicial? = null,
 ) {
@@ -269,15 +273,18 @@ fun Conversacion(
             *(grupo?.miembros?.map { it.nombre }?.toTypedArray() ?: emptyArray()),
         )
     }
-    val traduccion = if (contacto?.esPropio == true) null else rememberTraduccionDeChat(servicios, chatId, nombresPropios) {
+    // En Mis notas no se traduce nada, pero las notas de voz se pueden
+    // transcribir, al pulsar, para buscarlas (docs/diseno-diario-notas.md §8.1).
+    val traduccion = rememberTraduccionDeChat(servicios, chatId, nombresPropios, soloVoz = contacto?.esPropio == true) {
         // Las de los mensajes del chat y, en un grupo, las de las encuestas (su clave es `e:<id>`, no un mensaje).
         if (esGrupo) it.guardadas(chatId) + it.guardadasConPrefijo(IndiceTraduccion.claveEncuesta("")) else it.guardadas(chatId)
     }
-    CompositionLocalProvider(LocalTraduccionChat provides traduccion) {
+    val cuadernos = remember(chatId) { if (contacto?.esPropio == true) CuadernosDeNotas() else null }
+    CompositionLocalProvider(LocalTraduccionChat provides traduccion, LocalCuadernos provides cuadernos) {
         DialogoDescargarIdioma(traduccion)
         ConversacionDentro(
             servicios, chatId, esGrupo, soloLectura, mensajes, contacto, grupo, contactos, alVolver, respuestaInicial, alAbrirChat,
-            busquedaInicial,
+            busquedaInicial, alMiPerfil,
         )
     }
 }
@@ -297,14 +304,15 @@ private fun ConversacionDentro(
     respuestaInicial: MessageUi?,
     alAbrirChat: (String) -> Unit,
     busquedaInicial: BusquedaInicial?,
+    alMiPerfil: (() -> Unit)?,
 ) {
     // Fallo 114 (docs/implementacion.md §4.126): la burbuja propia se pinta al
     // pulsar, con su id definitivo, antes de que el motor cifre y guarde; la
     // fila guardada con ese id la sustituye sin duplicado.
     val optimistas = remember(chatId) { mutableStateListOf<MessageUi>() }
     val guardados = mensajes
-    @Suppress("NAME_SHADOWING")
-    val mensajes: List<MessageUi> = remember(guardados, optimistas.toList()) { fusionarOptimistas(guardados, optimistas) }
+    // Todas, con las provisionales. Lo que la lista pinta es [mensajes], mas abajo: estas, o solo las de un dia del diario.
+    val todas: List<MessageUi> = remember(guardados, optimistas.toList()) { fusionarOptimistas(guardados, optimistas) }
     LaunchedEffect(guardados) {
         if (optimistas.isNotEmpty()) {
             val ids = guardados.mapTo(HashSet()) { it.id }
@@ -318,7 +326,7 @@ private fun ConversacionDentro(
     // cualquier chat y no solo en los grupos: Android lo hace en todos desde
     // el 05-09.
     if (encadenaNotas(esGrupo)) {
-        val listaActual by rememberUpdatedState(mensajes)
+        val listaActual by rememberUpdatedState(todas)
         val ambitoCadena = rememberCoroutineScope()
         androidx.compose.runtime.DisposableEffect(chatId) {
             val anterior = Reproduccion.alTerminar
@@ -372,6 +380,16 @@ private fun ConversacionDentro(
     // tambien la agenda. Todo local: nada de esto sale del equipo.
     val esNotas = contacto?.esPropio == true
     var enAgenda by remember(chatId) { mutableStateOf(esNotas && UltimaPestana.agenda) }
+    // El diario de Mis notas (docs/diseno-diario-notas.md §3.1): la pestaña de en medio.
+    var enDiario by remember(chatId) { mutableStateOf(esNotas && !UltimaPestana.agenda && UltimaPestana.diario) }
+    val estadoDiario = rememberEstadoDiario()
+    val irAPestana: (Int) -> Unit = { p ->
+        if (p == 1 && !enDiario) estadoDiario.alEntrar()
+        enDiario = p == 1
+        enAgenda = p == 2
+        UltimaPestana.diario = p == 1
+        UltimaPestana.agenda = p == 2
+    }
     var fechandoBorrador by remember(chatId) { mutableStateOf(false) }
     var fechando by remember(chatId) { mutableStateOf<MessageUi?>(null) }
     var saltarA by remember(chatId) { mutableStateOf<String?>(null) }
@@ -379,11 +397,46 @@ private fun ConversacionDentro(
     var enlaceAbierto by remember(chatId) { mutableStateOf<String?>(null) }
     /** Para «enviando…/enviado» en los primeros minutos (O19). */
     val ahoraSegundos = rememberAhoraSegundosPc()
-    val etiquetas = remember(mensajes, esNotas) {
+    val etiquetas = remember(todas, esNotas) {
         if (esNotas) runCatching { servicios.engine.etiquetasAgenda() }.getOrDefault(emptyList()) else emptyList()
     }
     fun enFondoLocal(bloque: () -> Unit) {
         ambitoLocal.launch { withContext(Dispatchers.IO) { runCatching(bloque) } }
+    }
+    // El diario de Mis notas: lo que guarda aparte de las notas (animo, respuesta, ajustes).
+    val diario: DiarioDeNotas? = if (esNotas) {
+        val estadoMotor by servicios.engine.state.collectAsState()
+        diarioDeNotas(servicios, estadoMotor, chatId) { enFondoLocal(it) }
+    } else {
+        null
+    }
+    /**
+     * La pagina del dia del diario (§3.2) es esta misma lista con las mismas
+     * burbujas y la misma caja de escribir, pero solo con lo guardado ese dia.
+     * null = no se esta en ella. [todas] es la lista entera, para la agenda,
+     * el año y el mapa de actividad.
+     */
+    val diaDelDiario: es.secureaudit.privchat.agenda.Fecha? = if (diario != null && enDiario && estadoDiario.vista == 0) estadoDiario.dia else null
+    // Los cuadernos (docs/diseno-diario-notas.md §8.2): el filtro de Notas y de
+    // la página del día. 0 = todas. Lo que se escribe con uno abierto entra en él.
+    var cuaderno by remember(chatId) { mutableStateOf(0) }
+    var encuadernando by remember(chatId) { mutableStateOf<MessageUi?>(null) }
+    LocalCuadernos.current?.let { c ->
+        androidx.compose.runtime.SideEffect {
+            c.nombres = etiquetas
+            c.alElegir = { encuadernando = it }
+        }
+    }
+    val hayCuadernos = esNotas && (cuaderno != 0 || todas.any { it.etiqueta != 0 })
+    val cuadernoVisto = if (esNotas && !enAgenda && (!enDiario || estadoDiario.vista == 0)) cuaderno else 0
+    androidx.compose.runtime.DisposableEffect(chatId, cuadernoVisto) {
+        servicios.engine.cuadernoAbierto = cuadernoVisto
+        onDispose { servicios.engine.cuadernoAbierto = 0 }
+    }
+    @Suppress("NAME_SHADOWING")
+    val mensajes: List<MessageUi> = remember(todas, diaDelDiario, diario?.dias, cuadernoVisto) {
+        val base = if (diaDelDiario == null) todas else notasDelDia(todas, diaDelDiario, diario?.dias?.get(diaDelDiario)?.respuesta)
+        if (cuadernoVisto == 0) base else base.filter { it.etiqueta == cuadernoVisto }
     }
     var reenviando by remember(chatId) { mutableStateOf<List<MessageUi>?>(null) }
     // El modo de seleccion de Android: varios mensajes marcados para reenviarlos en orden o borrarlos.
@@ -413,9 +466,15 @@ private fun ConversacionDentro(
     // la vista y se salta de coincidencia en coincidencia, con contexto, como
     // en Android y WhatsApp. Sin mayúsculas ni tildes; texto, pie y archivo.
     val filtrados = mensajes
+    /** Si la lista ya se ha colocado una vez (al abrir no se desplaza desde dos sitios a la vez). */
+    val yaPintado = remember(chatId) { booleanArrayOf(false) }
     val consultaBusqueda = remember(busqueda) { normalizarBusqueda(busqueda.orEmpty().trim()) }
-    val coincidencias = remember(mensajes, consultaBusqueda) {
-        if (consultaBusqueda.isEmpty()) emptyList() else mensajes.indices.filter { coincideBusqueda(mensajes[it], consultaBusqueda) }
+    // En Mis notas, lo transcrito de las notas de voz también se busca (docs/diseno-diario-notas.md §8.1).
+    val vozDeNotas = LocalTraduccionChat.current?.takeIf { esNotas }
+    LaunchedEffect(vozDeNotas, chatId) { vozDeNotas?.cargarTranscritas(chatId) }
+    val coincidencias = remember(mensajes, consultaBusqueda, vozDeNotas?.transcritas?.size) {
+        if (consultaBusqueda.isEmpty()) emptyList()
+        else mensajes.indices.filter { coincideBusqueda(mensajes[it], consultaBusqueda, vozDeNotas?.transcritas?.get(mensajes[it].id)?.texto) }
     }
     // Empieza por la más reciente; ↑ va a la anterior (más antigua). Desde un
     // resultado de la lista (O115), por el mensaje tocado.
@@ -459,6 +518,12 @@ private fun ConversacionDentro(
     // Al llegar algo nuevo, abajo. Sin esto hay que arrastrar la barra cada vez,
     // que es el detalle que hace que un chat se sienta roto.
     LaunchedEffect(chatId, mensajes.size) {
+        if (diaDelDiario != null && !yaPintado[0]) {
+            // Se abre por una pagina del diario: se lee desde arriba.
+            yaPintado[0] = true
+            return@LaunchedEffect
+        }
+        yaPintado[0] = true
         if (filtrados.isNotEmpty() && consultaBusqueda.isEmpty()) {
             lista.scrollToItem(filtrados.lastIndex)
             // Los textos de los recursos llegan un fotograma despues y las
@@ -503,10 +568,25 @@ private fun ConversacionDentro(
             }
         }
     }
+    // Otra pagina del diario se lee desde arriba; de vuelta en Notas, lo ultimo (o la nota que se toco, mas abajo).
+    val ultimoDiaPintado = remember(chatId) { arrayOfNulls<es.secureaudit.privchat.agenda.Fecha>(1) }
+    LaunchedEffect(diaDelDiario) {
+        val antes = ultimoDiaPintado[0]
+        ultimoDiaPintado[0] = diaDelDiario
+        // Al abrir no: la lista aun no se ha medido y ya la coloca el efecto de arriba.
+        if (antes == diaDelDiario || !yaPintado[0]) return@LaunchedEffect
+        if (diaDelDiario != null) {
+            androidx.compose.runtime.withFrameNanos { }
+            lista.scrollToItem(0)
+        } else if (antes != null && saltarA == null && filtrados.isNotEmpty()) {
+            androidx.compose.runtime.withFrameNanos { }
+            lista.scrollToItem(filtrados.lastIndex, Int.MAX_VALUE)
+        }
+    }
     // Desde la agenda, «ir al mensaje»: a esa nota, en la pestaña del chat.
-    LaunchedEffect(saltarA, enAgenda) {
+    LaunchedEffect(saltarA, enAgenda, enDiario) {
         val id = saltarA ?: return@LaunchedEffect
-        if (enAgenda) return@LaunchedEffect
+        if (enAgenda || enDiario) return@LaunchedEffect
         val i = filtrados.indexOfFirst { it.id == id }.let { if (it >= 0) alPrimeroDelAlbum(it) else it }
         if (i >= 0) {
             lista.irA((i - 1).coerceAtLeast(0), reducidas)
@@ -591,8 +671,18 @@ private fun ConversacionDentro(
     // §19.7 (O113): el perfil del grupo, en el mismo sitio que el del contacto.
     val perfilGrupoAbierto = esGrupo && grupo != null && acciones.perfil
     val abrirMiembro: (String) -> Unit = { peerId -> PerfilAlAbrir.chatId = peerId; alAbrirChat(peerId) }
+    // Mis notas (diario, §5.5): arrastrar archivos o texto desde fuera los
+    // guarda como notas, con las mismas reglas que adjuntarlos a mano.
+    var soltando by remember { mutableStateOf(false) }
     Row(modifier = Modifier.fillMaxSize()) {
-    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+    Box(
+        modifier = Modifier.weight(1f).fillMaxHeight().zonaDeSoltar(
+            activa = esNotas && !soloLectura,
+            alEncima = { soltando = it },
+            alSoltar = { llegado -> ambito.launch { withContext(Dispatchers.IO) { guardarSoltado(servicios, chatId, llegado) } } },
+        ),
+    ) {
+    if (soltando) AvisoDeSoltar()
     Column(modifier = Modifier.fillMaxSize()) {
         if (seleccionados.isNotEmpty()) {
             BarraSeleccion(
@@ -623,6 +713,7 @@ private fun ConversacionDentro(
             contacto = contacto,
             grupo = grupo,
             porVenir = if (esNotas) mensajes.count { it.agenda != null && it.agenda?.hecha == null } else 0,
+            alMiPerfil = alMiPerfil,
             buscando = busqueda != null,
             alBuscar = { busqueda = if (busqueda == null) "" else null },
             contactos = contactos,
@@ -655,12 +746,47 @@ private fun ConversacionDentro(
             BandaInvitacionLlamadas(servicios, chatId, contacto.name)
         }
         if (esNotas) {
-            PestanasDeNotas(enAgenda) { enAgenda = it; UltimaPestana.agenda = it }
+            PestanasDeNotas(if (enDiario) 1 else if (enAgenda) 2 else 0, irAPestana)
         }
-        if (esNotas && enAgenda) {
+        if (diario != null && enDiario) BarraDelDiario(estadoDiario, diario)
+        if (hayCuadernos && !enAgenda && (!enDiario || estadoDiario.vista == 0)) {
+            FiltroDeCuadernos(cuaderno, etiquetas) { cuaderno = it }
+        }
+        encuadernando?.let { nota ->
+            DialogoCuaderno(
+                actual = nota.etiqueta,
+                nombres = etiquetas,
+                onElegir = { e -> enFondoLocal { servicios.engine.ponerCuaderno(nota.id, e) } },
+                onDismiss = { encuadernando = null },
+            )
+        }
+        val sueltosDelDiario = if (diario != null && enDiario) {
+            val estadoMotor by servicios.engine.state.collectAsState()
+            remember(estadoMotor) { servicios.engine.sueltosDeAgenda() }
+        } else {
+            emptyList()
+        }
+        // Una nota tocada en la pagina del dia: a su burbuja, en Notas.
+        val irANotaDesdeElDiario: (String) -> Unit = { id ->
+            saltarA = id
+            irAPestana(0)
+        }
+        if (diario != null && enDiario && estadoDiario.vista != 0) {
+            VistasDelDiario(
+                estado = estadoDiario,
+                notas = todas,
+                sueltos = sueltosDelDiario,
+                diario = diario,
+                onMesDeAgenda = { mes ->
+                    UltimaPestana.mesDeAgenda = mes
+                    irAPestana(2)
+                },
+                modifier = Modifier.weight(1f),
+            )
+        } else if (esNotas && enAgenda) {
             val estadoMotor by servicios.engine.state.collectAsState()
             PantallaAgenda(
-                notas = mensajes,
+                notas = todas,
                 sueltos = remember(estadoMotor) { servicios.engine.sueltosDeAgenda() },
                 etiquetas = etiquetas,
                 nombreDeChat = { id ->
@@ -684,8 +810,7 @@ private fun ConversacionDentro(
                     onBorrar = { id -> enFondoLocal { servicios.engine.deleteMessage(id) } },
                     onIrA = { otro, msgId ->
                         if (otro == null || otro == chatId) {
-                            enAgenda = false
-                            UltimaPestana.agenda = false
+                            irAPestana(0)
                             saltarA = msgId
                         } else {
                             alAbrirChat(otro)
@@ -725,6 +850,8 @@ private fun ConversacionDentro(
                 if (mensajes.isEmpty() && busqueda.isNullOrBlank()) {
                     item {
                         when {
+                            diaDelDiario != null && diario != null ->
+                                CabeceraDelDia(estadoDiario, todas, sueltosDelDiario, diario, hayNotas = false, onIrA = irANotaDesdeElDiario)
                             esNotas -> TarjetaVaciaChat(Res.drawable.ic_notas, stringResource(Res.string.notas_vacio))
                             esGrupo -> TarjetaVaciaChat(Res.drawable.ic_grupo, stringResource(Res.string.group_empty))
                             else -> TarjetaVaciaChat(Res.drawable.ic_candado, stringResource(Res.string.chat_empty))
@@ -741,7 +868,10 @@ private fun ConversacionDentro(
                     // cada dia: es lo que hace que una conversacion larga se
                     // pueda leer hacia atras.
                     val anterior = filtrados.getOrNull(i - 1)
-                    if (anterior == null || diaDe(anterior.createdAt) != diaDe(m.createdAt)) {
+                    if (diaDelDiario != null && diario != null) {
+                        // La pagina del dia: su cabecera en vez del separador, tambien dentro del item.
+                        if (i == 0) CabeceraDelDia(estadoDiario, todas, sueltosDelDiario, diario, hayNotas = true, onIrA = irANotaDesdeElDiario)
+                    } else if (anterior == null || diaDe(anterior.createdAt) != diaDe(m.createdAt)) {
                         SeparadorFecha(etiquetaDeDia(m.createdAt))
                     }
                     // «Mensajes nuevos» donde lo dejaste, justo despues del dia,
@@ -837,6 +967,10 @@ private fun ConversacionDentro(
                         LineaRestablecidaPc()
                     }
                 }
+                // Detras de todo, asi no corre los indices de las burbujas.
+                if (diaDelDiario != null && diario != null) {
+                    item(key = "diario-recuerdos") { RecuerdosDelDia(estadoDiario, todas, diario, onIrA = irANotaDesdeElDiario) }
+                }
             }
         }
         }
@@ -866,7 +1000,10 @@ private fun ConversacionDentro(
         // como el solo lectura, y hasta ahora el compositor seguia activo y el
         // mensaje desaparecia en silencio.
         val puedoEscribir = !esGrupo || Permisos.puedeEscribir(grupo)
-        if (soloLectura || !puedoEscribir) {
+        // En el diario solo se escribe en la pagina de hoy: el dia de una nota es el dia en que se guardo (§3.2).
+        if (diaDelDiario != null && diaDelDiario != FormatoAgenda.hoy()) {
+            // Una pagina pasada se lee; no lleva caja de escribir.
+        } else if (soloLectura || !puedoEscribir) {
             Text(
                 // En un 1:1 no hay ningun grupo del que hablar: el aviso de
                 // arriba ya dice si es por bloqueo o por caducidad.
@@ -1006,7 +1143,7 @@ private fun ConversacionDentro(
     }
 
     eliminando?.let { (m, todos) ->
-        DialogoEliminar(servicios, m, chatId, todos) { eliminando = null }
+        DialogoEliminar(servicios, m, chatId, todos, esNotas) { eliminando = null }
     }
     recordando?.let { m -> DialogoRecordatorio(servicios, m) { recordando = null } }
     enlaceAbierto?.let { url -> AvisoEnlaceOLugarPc(servicios, url) { enlaceAbierto = null } }
@@ -1572,6 +1709,10 @@ private fun Burbuja(
             } else if (esNotas && m.attachment == null && es.secureaudit.privchat.agenda.Casillas.tiene(m.body)) {
                 // Una lista con casillas: texto plano por debajo (§4.4).
                 CuerpoConCasillas(m.body) { linea -> onCasilla(m.id, linea) }
+            } else if (esNotas && m.attachment == null && resaltar.isEmpty() && tarjetaEnlaceDe(m.body) != null) {
+                // Un enlace guardado en Mis notas (diario, §6): tarjeta con el
+                // dominio, hecha solo del texto; nada por la red.
+                TarjetaEnlaceNota(tarjetaEnlaceDe(m.body)!!) { onEnlace(it) }
             } else if (m.llamada != null) {
                 // Una llamada del historial (docs/diseno-videollamadas.md §15.5).
                 FilaLlamadaPc(m.llamada!!)
@@ -1712,6 +1853,7 @@ private fun Burbuja(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (esNotas && m.etiqueta != 0) MarcaDeCuaderno(m.etiqueta, Modifier.padding(start = 8.dp))
                 // En Mis notas no hay estado de envio, como en Android (esPropio).
                 if (mio && !esNotas) {
                     // En un grupo el estado util no es «enviado», es a cuantos
@@ -2121,7 +2263,8 @@ private fun Adjunto(
         if (sePuedeOirAqui(a.name) && !a.enCurso) {
             BurbujaNotaVoz(servicios, a)
             // «Transcribir» (§9): solo la nota recibida en Ogg Opus, y nunca la de ver una vez.
-            if (!m.outgoing && !a.unaVez && a.name.endsWith(".opus", ignoreCase = true)) {
+            // En Mis notas (docs/diseno-diario-notas.md §8.1), también las propias: para buscarlas.
+            if ((!m.outgoing || LocalTraduccionChat.current?.soloVoz == true) && !a.unaVez && a.name.endsWith(".opus", ignoreCase = true)) {
                 TranscripcionNota(m.id, remitente = m.remitente) {
                     val s = es.secureaudit.p2pmsg.comun.SumideroEnMemoria()
                     servicios.engine.copiarAdjuntoA(a.id, s)
@@ -2692,7 +2835,13 @@ private fun Compositor(
                             // manda (GIF animado, pegatina o foto). Sin imagen, pega texto.
                             val pegar = e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
                                 e.key == androidx.compose.ui.input.key.Key.V && (e.isCtrlPressed || e.isMetaPressed)
-                            if (pegar && !esGrupo && editando == null) {
+                            val copiados = if (pegar && esNotas && editando == null) ficherosPegables() else emptyList()
+                            if (copiados.isNotEmpty()) {
+                                // Mis notas (diario, §5.5): archivos copiados en el
+                                // explorador, no solo imágenes; se guardan todos.
+                                ambito.launch { withContext(Dispatchers.IO) { guardarSoltado(servicios, chatId, Soltado(copiados, null)) } }
+                                true
+                            } else if (pegar && !esGrupo && editando == null) {
                                 val gifWeb = gifWebDelPortapapeles()
                                 val imagen = imagenPegable()
                                 if (gifWeb != null) {
@@ -2892,7 +3041,59 @@ private fun enviarFichero(
     val tamanoFichero = f.length()
     val origen = conservarParaEnvio(f)
     servicios.engine.sendAttachmentStream(chatId, nombre, tamanoFichero, origen.absolutePath)
+    // «Mis notas» no envía nada: el motor ya ha copiado el fichero entero al
+    // almacén cifrado antes de volver, así que la copia conservada del iPhone
+    // sobra y se borra ya, en vez de esperar una semana a la limpieza. En un
+    // PC `origen` es el fichero del usuario (el mismo objeto): no se toca.
+    if (chatId == servicios.engine.peerId && origen !== f && origen.absolutePath != f.absolutePath) {
+        runCatching { origen.parentFile?.borrarRecursivo() }
+    }
     return FalloAlAdjuntar.NINGUNO
+}
+
+/**
+ * Pasa a «Mis notas» lo que otras apps dejaron en el depósito sellado
+ * (docs/diseno-diario-notas.md §5.3 B): los ficheros por el camino de
+ * siempre (las imágenes se recodifican: fuera metadatos) y el texto como una
+ * nota. Devuelve cuántos depósitos recogió. Fuera del hilo de la interfaz.
+ */
+internal fun recogerDeposito(servicios: ServiciosEscritorio): Int {
+    val deposito = servicios.deposito ?: return 0
+    val yo = servicios.engine.peerId
+    return deposito.recoger { r ->
+        for (f in r.ficheros) enviarFichero(servicios, yo, esGrupo = false, f)
+        r.texto?.let { servicios.engine.sendText(yo, it) }
+    }
+}
+
+/**
+ * Guarda en «Mis notas» lo soltado o pegado desde fuera (diario, §5.5):
+ * hasta [MAX_SOLTADOS] archivos, cada uno por el camino de siempre (las
+ * imágenes se recodifican: fuera metadatos), o el texto como una nota.
+ * Fuera del hilo de la interfaz.
+ */
+internal fun guardarSoltado(servicios: ServiciosEscritorio, chatId: String, llegado: Soltado) {
+    for (f in llegado.ficheros.take(MAX_SOLTADOS)) {
+        runCatching { enviarFichero(servicios, chatId, esGrupo = false, f) }
+    }
+    if (llegado.ficheros.isEmpty()) {
+        llegado.texto?.let { texto -> runCatching { servicios.engine.sendText(chatId, texto) } }
+    }
+}
+
+/** El velo que dice dónde va a caer lo que se arrastra. Va debajo del contenido: no roba el foco ni el soltar. */
+@Composable
+private fun AvisoDeSoltar() {
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(Res.string.notas_soltar_aqui),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 /** Bytes en algo que se pueda leer de un vistazo. */
@@ -2905,23 +3106,24 @@ internal fun tamano(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
-/** Mis notas: las dos pestañas bajo la cabecera, el chat de siempre y la agenda (§8.2). */
+/** Mis notas: las tres pestañas bajo la cabecera: el chat de siempre, el diario y la agenda. */
 @Composable
-private fun PestanasDeNotas(enAgenda: Boolean, alCambiar: (Boolean) -> Unit) {
+private fun PestanasDeNotas(pestana: Int, alCambiar: (Int) -> Unit) {
     androidx.compose.material3.TabRow(
-        selectedTabIndex = if (enAgenda) 1 else 0,
+        selectedTabIndex = pestana,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        androidx.compose.material3.Tab(
-            selected = !enAgenda,
-            onClick = { alCambiar(false) },
-            text = { Text(stringResource(Res.string.agenda_pestana_notas)) },
-        )
-        androidx.compose.material3.Tab(
-            selected = enAgenda,
-            onClick = { alCambiar(true) },
-            text = { Text(stringResource(Res.string.agenda_pestana_agenda)) },
-        )
+        for ((i, texto) in listOf(
+            Res.string.agenda_pestana_notas,
+            Res.string.diario_pestana,
+            Res.string.agenda_pestana_agenda,
+        ).withIndex()) {
+            androidx.compose.material3.Tab(
+                selected = pestana == i,
+                onClick = { alCambiar(i) },
+                text = { Text(stringResource(texto)) },
+            )
+        }
     }
 }
 
@@ -2981,3 +3183,55 @@ private fun BarraSeleccion(cuantos: Int, alCancelar: () -> Unit, alReenviar: () 
 
 /** Dónde está la lista de la conversación, para saber si ha crecido por abajo sin moverse. */
 private data class SitioLista(val indice: Int, val desplazamiento: Int, val alto: Int, val quedaAbajo: Boolean)
+
+/** La tarjeta de enlace de una nota, recordada por cuerpo (docs/diseno-diario-notas.md §6). */
+@Composable
+internal fun tarjetaEnlaceDe(body: String): es.secureaudit.privchat.agenda.TarjetaEnlace? =
+    remember(body) { es.secureaudit.privchat.agenda.TarjetasEnlace.de(body) }
+
+/**
+ * Un enlace guardado en «Mis notas»: el dominio en grande, el título que
+ * vino con él y la nota de la persona. Sin imagen y sin pedir nada a nadie.
+ * Tocarla entrega la URL a [alEnlace], que enseña el aviso de siempre.
+ */
+@Composable
+internal fun TarjetaEnlaceNota(tarjeta: es.secureaudit.privchat.agenda.TarjetaEnlace, alEnlace: (String) -> Unit) {
+    Column {
+        androidx.compose.material3.Surface(
+            onClick = { alEnlace(tarjeta.url) },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+        ) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                if (tarjeta.titulo.isNotEmpty()) {
+                    Text(
+                        tarjeta.titulo,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        maxLines = 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    tarjeta.dominio,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    tarjeta.url,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (tarjeta.nota.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(tarjeta.nota, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}

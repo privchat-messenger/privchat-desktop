@@ -34,6 +34,55 @@ actual fun tomarCerrojoDeCarpeta(fichero: Fichero): CerrojoDeCarpeta? {
 
 actual fun marcarFueraDeCopias(dir: Fichero): Boolean = Rutas.marcarFueraDeCopias(dir)
 
+/**
+ * Dónde deja «Compartir» del sistema lo que es para «Mis notas» (J33), o null
+ * donde nadie puede dejar nada:
+ *
+ * - **Windows**: solo la copia de la Microsoft Store sale en «Compartir» (el
+ *   destino se declara en el paquete .msix). El depósito va en el perfil.
+ * - **macOS**: las copias empaquetadas que traen la extensión de compartir
+ *   (`Contents/PlugIns/PrivChatCompartir.appex`). El depósito va en la
+ *   carpeta del grupo, la única que la app y la extensión ven las dos.
+ * - **Linux**: no hay hoja de compartir del sistema.
+ *
+ * Lo que otra app comparte va al perfil **de siempre**: con `--datos` no hay
+ * depósito. `-Dprivchat.deposito=1` lo abre en el perfil que sea, para probar
+ * sin el paquete.
+ */
+actual fun carpetaDeDeposito(dir: Fichero): Fichero? {
+    if (System.getProperty("privchat.deposito") == "1") return java.io.File(dir, DepositoNotas.CARPETA)
+    if (dir.absoluteFile != Rutas.porDefecto().absoluteFile) return null
+    return when (canalDeLaApp()) {
+        CanalDeLaApp.MICROSOFT_STORE -> java.io.File(dir, DepositoNotas.CARPETA)
+        CanalDeLaApp.MAC_APP_STORE, CanalDeLaApp.MAC_DIRECTA -> carpetaDelGrupoMac()
+        else -> null
+    }
+}
+
+/** El identificador «de macOS» del grupo (equipo delante): el de `macos/entitlements*.plist` y la extensión. */
+private const val GRUPO_MAC = "YOURTEAMID.es.secureaudit.privchat"
+
+/**
+ * `~/Library/Group Containers/<grupo>/deposito`, o null si este paquete no
+ * trae la extensión. En el sandbox de la tienda `user.home` es el contenedor
+ * de la app (`…/Library/Containers/<id>/Data`): la carpeta del grupo cuelga
+ * de la casa de verdad.
+ */
+internal fun carpetaDelGrupoMac(
+    lanzador: String? = System.getProperty("jpackage.app-path"),
+    casa: String = System.getProperty("user.home").orEmpty(),
+): java.io.File? {
+    val contenidos = lanzador?.let { java.io.File(it).parentFile?.parentFile } ?: return null
+    if (!java.io.File(contenidos, "PlugIns/PrivChatCompartir.appex").isDirectory) return null
+    val real = casa.substringBefore("/Library/Containers/")
+    return java.io.File(real, "Library/Group Containers/$GRUPO_MAC/${DepositoNotas.CARPETA}")
+}
+
+actual fun prepararCarpetaDeDeposito(carpeta: Fichero) {
+    carpeta.mkdirs()
+    Rutas.marcarFueraDeCopias(carpeta)
+}
+
 actual fun nubeQueLaSincroniza(dir: Fichero): String? = Rutas.nubeQueLaSincroniza(dir)
 
 /** Un PC no tiene donde custodiar una clave maestra: se abre con la frase. */

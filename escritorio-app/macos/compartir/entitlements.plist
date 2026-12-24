@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Derechos de la extensión de compartir de macOS (docs/diseno-diario-notas.md, J33).
+  - `app-sandbox`: macOS no carga una extensión que no vaya encerrada.
+  - `application-groups`: la carpeta común con la app, donde deja el depósito sellado. Es el identificador «de macOS»
+    (equipo delante), que no necesita perfil de aprovisionamiento ni nada en el portal de Apple.
+  Nada más: ni red, ni ficheros del usuario (lo compartido lo presta el sistema), ni cámara.
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>YOURTEAMID.es.secureaudit.privchat</string>
+    </array>
+</dict>
+</plist>

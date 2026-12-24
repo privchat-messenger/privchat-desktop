@@ -1,5 +1,22 @@
 # Changelog — PrivChat Messenger for desktop
 
+## 1.29.0 — 2026-12-24
+
+- My notes: new “Journal” tab, with a page for each day, the year calendar and “on this day”.
+- Save to My notes from other apps with “Share” (turn it on in the Journal settings).
+- Links are saved as a card, without connecting to the page.
+- Notebooks to organise notes, and search inside voice notes.
+- “Export to read”: a .zip with your notes and their attachments.
+- 12- or 24-hour clock in Appearance.
+- Lighter wallet.
+- On desktop you can drag or paste files into a chat.
+
+## 1.28.1 — 2026-12-22
+
+- PrivChat Live: when you click a link, the app shows it as a QR code to open on your phone (PrivChat Live has no browser).
+- Outside PrivChat Live nothing changes.
+- Linux only; Windows and macOS stay on 1.27.2.
+
 ## 1.28.0 — 2026-12-13
 
 - PrivChat Live: when a new version comes out, the app downloads it through Tor and tells you to restart to install it. Another computer is no longer needed.

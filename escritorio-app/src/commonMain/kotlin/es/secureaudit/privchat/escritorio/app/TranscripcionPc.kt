@@ -85,7 +85,7 @@ internal fun TranscripcionNota(
                 color = colorApagado,
                 modifier = Modifier.padding(top = 2.dp),
             )
-            if (origen != null) {
+            if (origen != null && !trad.soloVoz) {
                 ChipTraducir(
                     listOf(TraduccionDeChat.Parte(mensaje, IndiceTraduccion.TIPO_VOZ, hecha.texto)),
                     remitente = remitente,

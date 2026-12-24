@@ -566,3 +566,26 @@ expect fun aplicarIconoApp(color: es.secureaudit.privchat.apariencia.Acento)
  * selector deja las copias); en un PC ninguna, porque la temporal es de todos.
  */
 expect fun temporalesDelSistema(): List<Fichero>
+
+/**
+ * Lo que llega de fuera al soltar sobre «Mis notas» (docs/diseno-diario-notas.md
+ * §5.5): archivos y, si no los hay, texto. Los directorios no cuentan.
+ */
+class Soltado(val ficheros: List<es.secureaudit.p2pmsg.comun.Fichero>, val texto: String?)
+
+/** Tope de elementos de una vez, el mismo que al compartir en Android (§5.1). */
+const val MAX_SOLTADOS = 20
+
+/**
+ * Hace de [this] un destino donde soltar archivos o texto arrastrados desde
+ * otra aplicación. [alEncima] dice si hay algo encima, para pintarlo. Donde
+ * no hay arrastre desde fuera (el iPhone) no hace nada.
+ */
+expect fun androidx.compose.ui.Modifier.zonaDeSoltar(
+    activa: Boolean,
+    alEncima: (Boolean) -> Unit,
+    alSoltar: (Soltado) -> Unit,
+): androidx.compose.ui.Modifier
+
+/** Los archivos copiados en el portapapeles (Ctrl+C en el explorador); vacío si no hay. */
+expect fun ficherosPegables(): List<es.secureaudit.p2pmsg.comun.Fichero>

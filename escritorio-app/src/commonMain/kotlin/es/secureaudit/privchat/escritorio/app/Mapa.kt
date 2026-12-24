@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +87,9 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import es.secureaudit.privchat.escritorio.enPrivChatLive
 import es.secureaudit.privchat.escritorio.app.recursos.no_disponible
+import es.secureaudit.privchat.escritorio.app.recursos.live_enlace_titulo
+import es.secureaudit.privchat.escritorio.app.recursos.live_enlace_qr
+import es.secureaudit.privchat.escritorio.app.recursos.live_enlace_largo
 
 /*
  * Un lugar en el mapa, sin permiso de ubicación (docs/diseno-lugar-en-mapa.md).
@@ -410,14 +414,77 @@ private fun FranjaSinTor(servicios: ServiciosEscritorio) {
 
 // ---------------- El aviso de enlace (§5.4: el escritorio no lo tenía) ----------------
 
+/** El lado del QR de un enlace en PrivChat Live: cabe con su texto en una pantalla de 768 de alto. */
+private val QR_ENLACE_LADO = 260.dp
+
+/**
+ * Hasta cuántos caracteres de dirección se pinta el QR. Medido el 22-12-2026
+ * leyendo la captura del cuadro a tamaño real con un lector: hasta 300 se lee
+ * siempre (unos 4 píxeles por módulo); a 350 y 450 ya falla sin ampliar. Más
+ * largo, solo «Copiar».
+ */
+internal const val QR_ENLACE_TOPE = 300
+
+/**
+ * El texto que se le da al pintor del QR para un enlace, o null si es
+ * demasiado largo. El pintor declara Latin-1 (está pensado para la invitación
+ * binaria) y un teléfono leería mal «ñ» o «中»: lo que no es ASCII va en su
+ * forma `%XX` (UTF-8), que es la misma dirección y no depende de cómo
+ * interprete los bytes el lector. Una dirección ASCII no cambia.
+ */
+internal fun enlaceParaQr(url: String): String? {
+    val sb = StringBuilder()
+    for (b in url.encodeToByteArray()) {
+        val v = b.toInt() and 0xFF
+        if (v in 0x21..0x7E) sb.append(v.toChar())
+        else sb.append('%').append("0123456789ABCDEF"[v shr 4]).append("0123456789ABCDEF"[v and 15])
+    }
+    return sb.toString().takeIf { it.isNotEmpty() && it.length <= QR_ENLACE_TOPE }
+}
+
 /**
  * La advertencia antes de abrir un enlace fuera de PrivChat, calcada de
  * `AvisoEnlaceDialog` de Android: la URL entera en monoespaciada, que abrir
  * enseña la IP salvo con Tor Browser, abrir o copiar.
+ *
+ * En PrivChat Live ([enLive]) no hay navegador ni lo habrá (diseño del live,
+ * L51 y §14): en vez de «Abrir», la dirección sale como código QR para
+ * abrirla con el teléfono. Así un enlace sigue sin poder hacer nada dentro
+ * del Live.
  */
 @Composable
-fun AvisoEnlacePc(url: String, aviso: String? = null, alCerrar: () -> Unit) {
+fun AvisoEnlacePc(url: String, aviso: String? = null, enLive: Boolean = enPrivChatLive, alCerrar: () -> Unit) {
     val portapapeles = LocalClipboardManager.current
+    if (enLive) {
+        val paraQr = remember(url) { enlaceParaQr(url) }
+        AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            onDismissRequest = alCerrar,
+            title = { Text(stringResource(Res.string.live_enlace_titulo)) },
+            text = {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    Text(url, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(12.dp))
+                    if (aviso != null) {
+                        Text(aviso, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    if (paraQr != null) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CodigoQr(paraQr, lado = QR_ENLACE_LADO) }
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(Res.string.live_enlace_qr), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(stringResource(Res.string.live_enlace_largo), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { portapapeles.setText(AnnotatedString(url)); alCerrar() }) { Text(stringResource(Res.string.link_dialog_copy)) }
+            },
+            dismissButton = { TextButton(onClick = alCerrar) { Text(stringResource(Res.string.cancel)) } },
+        )
+        return
+    }
     AlertDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         onDismissRequest = alCerrar,
@@ -432,9 +499,7 @@ fun AvisoEnlacePc(url: String, aviso: String? = null, alCerrar: () -> Unit) {
             }
         },
         confirmButton = {
-            // PrivChat Live no lleva navegador ni otros programas (P22): apagado y lo dice.
-            if (enPrivChatLive) TextButton(onClick = {}, enabled = false) { Text(stringResource(Res.string.no_disponible)) }
-            else TextButton(onClick = { alCerrar(); abrirEnlace(url) }) { Text(stringResource(Res.string.link_dialog_open)) }
+            TextButton(onClick = { alCerrar(); abrirEnlace(url) }) { Text(stringResource(Res.string.link_dialog_open)) }
         },
         dismissButton = {
             Row {
@@ -546,7 +611,8 @@ fun OtraAppPc(lugar: Lugar, alCerrar: () -> Unit) {
     val ambito = rememberCoroutineScope()
     var abriendo by remember(lugar) { mutableStateOf(false) }
     var sinApp by remember(lugar) { mutableStateOf(false) }
-    if (sinApp) {
+    // PrivChat Live no lleva otra app de mapas ni navegador (P22): el enlace del mapa, como QR (L51).
+    if (sinApp || enPrivChatLive) {
         AvisoEnlacePc(Lugares.enlaceOsm(lugar), alCerrar = alCerrar)
         return
     }
@@ -565,9 +631,7 @@ fun OtraAppPc(lugar: Lugar, alCerrar: () -> Unit) {
             }
         },
         confirmButton = {
-            // PrivChat Live no lleva otra app de mapas (P22): apagado y lo dice.
-            if (enPrivChatLive) TextButton(onClick = {}, enabled = false) { Text(stringResource(Res.string.no_disponible)) }
-            else TextButton(enabled = !abriendo, onClick = {
+            TextButton(enabled = !abriendo, onClick = {
                 abriendo = true
                 ambito.launch {
                     val abierto = withContext(Dispatchers.IO) { abrirLugarFuera(lugar.lat, lugar.lon, lugar.etiqueta) }

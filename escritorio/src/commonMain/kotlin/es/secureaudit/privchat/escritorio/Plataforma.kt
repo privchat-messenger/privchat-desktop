@@ -38,6 +38,18 @@ expect fun tomarCerrojoDeCarpeta(fichero: Fichero): CerrojoDeCarpeta?
  */
 expect fun marcarFueraDeCopias(dir: Fichero): Boolean
 
+/**
+ * La carpeta del depósito sellado de «Guardar desde otras apps»
+ * ([DepositoNotas], docs/diseno-diario-notas.md §5.3 B), o null donde esta
+ * copia no puede recibir de otras apps. En el iPhone y en el Mac es el
+ * contenedor del grupo, que es lo único que la extensión de compartir y la
+ * app ven las dos; en Windows, una carpeta del perfil. No la crea.
+ */
+expect fun carpetaDeDeposito(dir: Fichero): Fichero?
+
+/** Crea la carpeta del depósito, fuera de las copias del sistema y con la protección de ficheros que toque. */
+expect fun prepararCarpetaDeDeposito(carpeta: Fichero)
+
 /** Que servicio de nube sincroniza [dir], si alguno (Dropbox, iCloud…), para avisar. */
 expect fun nubeQueLaSincroniza(dir: Fichero): String?
 

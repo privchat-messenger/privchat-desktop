@@ -80,6 +80,11 @@ import es.secureaudit.privchat.escritorio.app.recursos.apariencia_tema_hint
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_letra
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_letra_hint
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_densidad
+import es.secureaudit.privchat.escritorio.app.recursos.apariencia_hora
+import es.secureaudit.privchat.escritorio.app.recursos.apariencia_hora_12
+import es.secureaudit.privchat.escritorio.app.recursos.apariencia_hora_24
+import es.secureaudit.privchat.escritorio.app.recursos.apariencia_hora_hint
+import es.secureaudit.privchat.escritorio.app.recursos.apariencia_hora_sistema
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_densidad_comoda
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_densidad_compacta
 import es.secureaudit.privchat.escritorio.app.recursos.apariencia_burbujas
@@ -132,6 +137,7 @@ import es.secureaudit.privchat.apariencia.Animaciones
 import es.secureaudit.privchat.apariencia.Apariencia
 import es.secureaudit.privchat.apariencia.ColorBurbuja
 import es.secureaudit.privchat.apariencia.Densidad
+import es.secureaudit.privchat.apariencia.FormatoHora
 import es.secureaudit.privchat.apariencia.FormaBurbuja
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -231,6 +237,21 @@ internal fun AjustesAparienciaPc(temaActual: Preferencias.Tema, alCambiarTema: (
             ),
             a.densidad,
         ) { cambiar(a.copy(densidad = it)) }
+    }
+    EspacioEntreTarjetas()
+
+    // 24 h o a. m./p. m.: medio mundo usa uno y medio el otro (23-12-2026).
+    Tarjeta {
+        TituloTarjeta(stringResource(Res.string.apariencia_hora))
+        FichasOpcion(
+            listOf(
+                FormatoHora.SISTEMA to stringResource(Res.string.apariencia_hora_sistema),
+                FormatoHora.H24 to stringResource(Res.string.apariencia_hora_24),
+                FormatoHora.H12 to stringResource(Res.string.apariencia_hora_12),
+            ),
+            a.hora,
+        ) { cambiar(a.copy(hora = it)) }
+        Pista(stringResource(Res.string.apariencia_hora_hint))
     }
     EspacioEntreTarjetas()
 
@@ -384,11 +405,11 @@ internal fun MuestraApariencia() {
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(a.densidad.separacion.dp),
         ) {
-            BurbujaMuestra(saliente = false, texto = stringResource(Res.string.apariencia_muestra_suya), hora = "10:41")
+            BurbujaMuestra(saliente = false, texto = stringResource(Res.string.apariencia_muestra_suya), hora = LocalApariencia.current.hora.let { es.secureaudit.p2pmsg.comun.FormatoDeHora.deMinutos(10 * 60 + 41) })
             BurbujaMuestra(
                 saliente = true,
                 texto = stringResource(Res.string.apariencia_muestra_mia),
-                hora = "10:42",
+                hora = LocalApariencia.current.hora.let { es.secureaudit.p2pmsg.comun.FormatoDeHora.deMinutos(10 * 60 + 42) },
                 cita = stringResource(Res.string.apariencia_muestra_suya),
                 reaccion = "👍",
             )

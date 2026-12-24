@@ -131,7 +131,7 @@ compose.desktop {
             // `:nucleo`, no una version mas de la app de Android --que va por
             // el 2.7.0 y por `versionCode`, que es cosa de Play y solo de Play.
             // Lo unico que tiene que cuadrar entre los dos es el cable.
-            packageVersion = "1.28.0"
+            packageVersion = "1.29.0"
             vendor = "PrivChat"
             description = "Mensajeria cifrada por Tor, sin servidor y sin cuentas"
             // La biblioteca nativa de arti viaja dentro del paquete y se carga
@@ -164,7 +164,7 @@ compose.desktop {
                 // la gente (1.0.4) no cambie. La primera subida del 20-09 gasto el
                 // «1.0.4», y Compose solo admite tres numeros, asi que la siguiente
                 // compilacion de la misma version es «1.0.5».
-                packageBuildVersion = "1.27.2"
+                packageBuildVersion = "1.29.0"
                 dockName = "PrivChat"
                 // arm64 exige Big Sur como minimo; por debajo de Monterey
                 // Compose no se prueba, y la nativa se compila para arm64.
@@ -240,7 +240,9 @@ val copiarNativas by tasks.registering(Copy::class) {
         // El monedero de Monero (docs/diseno-monedero-monero.md §16): aparte, y
         // cargado solo al abrir el monedero; sin la biblioteca, el monedero no
         // sale (motorMonero()). En la Mac App Store va oculto (D9) aunque esté.
-        include("windows-x86_64/privchat_monero.dll")
+        // Con `-PsinMonedero` el .msi de Windows sale sin ella (implementacion.md
+        // §4.197), para los sitios que rechazan cualquier aviso de antivirus.
+        if (!providers.gradleProperty("sinMonedero").isPresent) include("windows-x86_64/privchat_monero.dll")
         include("linux-x86_64/libprivchat_monero.so")
         include("macos-aarch64/libprivchat_monero.dylib")
         // La traducción de los chats (docs/diseno-traduccion-chats.md): bergamot

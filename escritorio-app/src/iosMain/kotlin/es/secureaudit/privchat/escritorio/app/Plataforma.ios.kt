@@ -300,7 +300,7 @@ actual object Avisos {
             if (avisos.size > es.secureaudit.privchat.agenda.AgendaMotor.RAFAGA_MAX) {
                 aviso(null, null, textos.recordatorio, conSonido = true)
             } else {
-                avisos.forEach { a -> aviso(a.chatId, a.texto, textos.recordatorio, conSonido = true) }
+                avisos.forEach { a -> aviso(a.chatId, cuerpoDeAviso(a), textos.recordatorio, conSonido = true) }
             }
         }
         servicios.engine.onContactoNuevo = { peer, _ -> aviso(peer, null, textos.contactoNuevo, conSonido = false) }
@@ -308,6 +308,9 @@ actual object Avisos {
         // proximas horas, **con un texto que no dice nada** (§3.4). Cada cambio
         // de la agenda las rehace; y al abrir, por si cambio la zona.
         servicios.engine.onAgendaCambia = { planificar(servicios, textos) }
+        // La pregunta del diario (docs/diseno-diario-notas.md §7.3): una semana
+        // por delante, que aqui nadie vuelve a preguntar hasta que se abre la app.
+        servicios.engine.diario.diasPorDelante = es.secureaudit.privchat.diario.DiarioMotor.DIAS_EN_IPHONE
         planificar(servicios, textos)
     }
 
@@ -450,12 +453,15 @@ actual fun diaDeAyer(): DiaLocal = NSDate.dateWithTimeIntervalSince1970(NSDate()
 
 actual fun formatearDia(dia: DiaLocal): String = formatear(dia.aFecha(), "dMMMyyyy")
 
+/** El reloj de Ajustes → Apariencia como trozo de plantilla: «HHmm» o «hmma». */
+private fun relojDePlantilla(): String = if (es.secureaudit.p2pmsg.comun.FormatoDeHora.doce) "hmma" else "HHmm"
+
 actual fun formatearDiaYHora(segundos: Double): String =
-    formatear(NSDate.dateWithTimeIntervalSince1970(segundos), "dMMMyyyyHHmm")
+    formatear(NSDate.dateWithTimeIntervalSince1970(segundos), "dMMMyyyy" + relojDePlantilla())
 
 actual fun horaDe(segundos: Double?): String? {
     if (segundos == null || segundos <= 0) return null
-    return formatear(NSDate.dateWithTimeIntervalSince1970(segundos), "dMMMHHmm")
+    return formatear(NSDate.dateWithTimeIntervalSince1970(segundos), "dMMM" + relojDePlantilla())
 }
 
 actual fun hoyALas(hora: Int): Double = NSDate().aDia().aFecha(hora = hora.toLong()).timeIntervalSince1970
@@ -648,3 +654,11 @@ actual val panelGifDelSistema: Boolean = false
 // El color del icono (`iconoAppDisponible`, `aplicarIconoApp`) está en IconoApp.ios.kt.
 
 actual fun temporalesDelSistema(): List<Fichero> = listOf(Fichero(platform.Foundation.NSTemporaryDirectory()))
+
+actual fun androidx.compose.ui.Modifier.zonaDeSoltar(
+    activa: Boolean,
+    alEncima: (Boolean) -> Unit,
+    alSoltar: (Soltado) -> Unit,
+): androidx.compose.ui.Modifier = this
+
+actual fun ficherosPegables(): List<es.secureaudit.p2pmsg.comun.Fichero> = emptyList()

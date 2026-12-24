@@ -294,6 +294,16 @@ fun PantallaPrincipal(
     // Traducido: `:nucleo` pone algun texto en español (ver [traducido]).
     val estadoMotor by servicios.engine.state.collectAsState()
     val estado = traducido(estadoMotor)
+    // Al cambiar el reloj en Ajustes → Apariencia (24 h o a. m./p. m.) se rehacen
+    // las horas ya pintadas, que viajan hechas en el estado del motor.
+    val reloj = LocalApariencia.current.hora
+    var relojPintado by remember { mutableStateOf(reloj) }
+    LaunchedEffect(reloj) {
+        if (reloj != relojPintado) {
+            relojPintado = reloj
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { servicios.engine.refresh() } }
+        }
+    }
     val canalesEstado by servicios.canales.state.collectAsState()
     val tor by servicios.estadoTor.collectAsState()
     // O2: la versión nueva de una descarga directa, comprobada por Tor.
@@ -972,6 +982,7 @@ fun PantallaPrincipal(
 
             is Abierto.Persona -> Conversacion(
                 servicios = servicios,
+                alMiPerfil = { mostrandoIdentidad = true },
                 chatId = cual.peerId,
                 esGrupo = false,
                 // En las capturas del simulador los contactos de ejemplo no

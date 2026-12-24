@@ -233,14 +233,29 @@ def firmar(rc: str, app: Path, props: dict, entitlements: Path, para_notarizar: 
     # El plist se copia al lado del .app para poder nombrarlo sin dos puntos.
     copia = cwd / "privchat-entitlements.plist"
     copia.write_bytes(entitlements.read_bytes())
+    # La extension de compartir (docs/diseno-diario-notas.md, J33) es un
+    # paquete anidado con SUS derechos: el sandbox, sin el que macOS no la
+    # carga, y el grupo. rcodesign la firma al firmar el .app; los derechos se
+    # le dan por su ruta («ruta:fichero»), y no hereda los de la JVM. La ruta
+    # va con el separador de ESTA maquina: rcodesign la compara tal cual, y en
+    # Windows con «/» no casa y la extension queda sin derechos y sin hardened
+    # runtime (visto el 23-12-2026; FirmaMacTest lo vigila).
+    de_la_extension = []
+    copia_ext = cwd / "privchat-compartir.plist"
+    if (app / EXTENSION).is_dir():
+        copia_ext.write_bytes((entitlements.parent / "compartir" / "entitlements.plist").read_bytes())
+        ambito = EXTENSION.replace("/", os.sep)
+        de_la_extension = ["--code-signature-flags", f"{ambito}:runtime", "--entitlements-xml-file", f"{ambito}:{copia_ext.name}"]
     try:
         ejecutar(
-            [rc, "sign", *modo, "--entitlements-xml-file", copia.name, *certificado, app.name],
-            "pasada 2: firmar el .app entero con los derechos de la JVM",
+            [rc, "sign", *modo, "--entitlements-xml-file", copia.name, *de_la_extension, *certificado, app.name],
+            "pasada 2: firmar el .app entero con los derechos de la JVM"
+            + (" y la extension de compartir con los suyos" if de_la_extension else ""),
             cwd=cwd,
         )
     finally:
         copia.unlink(missing_ok=True)
+        copia_ext.unlink(missing_ok=True)
 
 
 def notarizar(rc: str, app: Path, props: dict) -> None:
@@ -312,6 +327,10 @@ def empaquetar(app: Path, salida: Path) -> Path:
                     z.writestr(zi, f.read_bytes())
     print(f"-> {destino} ({destino.stat().st_size // 1024 // 1024} MB)")
     return destino
+
+
+# La extension de compartir, si el paquete la trae (macos/compartir/construir.sh).
+EXTENSION = "Contents/PlugIns/PrivChatCompartir.appex"
 
 
 def principal() -> None:

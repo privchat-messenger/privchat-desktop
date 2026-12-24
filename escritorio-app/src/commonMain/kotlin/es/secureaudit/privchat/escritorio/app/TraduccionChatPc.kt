@@ -92,6 +92,11 @@ internal class TraduccionDeChat(
     val chat: String?,
     /** false para lo que no cuelga de un mensaje guardado (una historia a punto de caducar). */
     private val guardar: Boolean,
+    /**
+     * Mis notas (docs/diseno-diario-notas.md §8.1): solo se transcriben las
+     * notas de voz, al pulsar, para poder buscarlas. Ahí no se traduce nada.
+     */
+    val soloVoz: Boolean = false,
 ) {
     /** En qué anda la traducción de un mensaje que aún no está hecha. */
     sealed class Paso {
@@ -142,6 +147,12 @@ internal class TraduccionDeChat(
     var pidiendoVoz by mutableStateOf<String?>(null)
         private set
     private val miradasVoz = HashSet<String>()
+
+    /** Todo lo ya transcrito de la conversación [peerId], para que la búsqueda de Mis notas lo mire (§8.1 del diario). */
+    suspend fun cargarTranscritas(peerId: String) {
+        val t = withContext(Dispatchers.IO) { runCatching { servicio.transcritas(peerId) }.getOrDefault(emptyMap()) }
+        for ((mensaje, g) in t) if (!transcritas.containsKey(mensaje)) transcritas[mensaje] = g
+    }
 
     /** Lo ya transcrito de esta nota, de la base: una vez, fuera del hilo que pinta. */
     suspend fun mirarTranscrita(mensaje: String) {
@@ -380,6 +391,7 @@ internal fun rememberTraduccionDeChat(
     chat: String?,
     nombres: Collection<String>,
     guardar: Boolean = true,
+    soloVoz: Boolean = false,
     cargar: (ServicioTraduccion) -> Map<ClaveTraduccion, IndiceTraduccion.Guardada>,
 ): TraduccionDeChat? {
     // El servicio se crea al primer uso y mira la base: fuera del hilo que pinta.
@@ -390,7 +402,7 @@ internal fun rememberTraduccionDeChat(
     val ambito = rememberCoroutineScope()
     val ajustes by s.ajustes.collectAsState()
     // Otro «Leer en» es otra traducción: se empieza de cero.
-    val t = remember(s, chat, ajustes.leerEn) { TraduccionDeChat(s, ambito, chat, guardar) }
+    val t = remember(s, chat, ajustes.leerEn, soloVoz) { TraduccionDeChat(s, ambito, chat, guardar, soloVoz) }
     t.nombres = nombres
     LaunchedEffect(t, ajustes.automatica) {
         val (guardadas, siempre) = withContext(Dispatchers.IO) {
@@ -645,7 +657,7 @@ internal fun ChipTraducir(
 @Composable
 internal fun EntradaTraducirSiempre(texto: StringResource, alPulsar: () -> Unit) {
     val trad = LocalTraduccionChat.current ?: return
-    if (trad.chat == null) return
+    if (trad.chat == null || trad.soloVoz) return
     DropdownMenuItem(
         leadingIcon = { IconoPc(Res.drawable.ic_texto, stringResource(texto)) },
         text = { Text(stringResource(texto)) },

@@ -71,10 +71,12 @@ class Preferencias(private val storage: SecureStorage) {
         get() = es.secureaudit.privchat.apariencia.Apariencia.de(
             texto(CLAVE_APARIENCIA),
             texto(CLAVE_TEMA),
-        )
+        // El reloj (24 h o a. m./p. m.) se le da al núcleo, que pinta las horas.
+        ).also { es.secureaudit.p2pmsg.comun.FormatoDeHora.eleccion = it.hora }
         set(valor) {
             ponerTexto(CLAVE_APARIENCIA, valor.texto())
             ponerTexto(CLAVE_TEMA, valor.tema.texto)
+            es.secureaudit.p2pmsg.comun.FormatoDeHora.eleccion = valor.hora
         }
 
     /**

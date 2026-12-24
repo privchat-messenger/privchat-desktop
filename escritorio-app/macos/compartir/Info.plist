@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- La extensión de compartir de macOS (docs/diseno-diario-notas.md, J33): «Guardar en Mis notas» desde otras apps.
+     La versión la pone construir.sh con la de la app. Acepta texto, un enlace y hasta 20 fotos, vídeos o archivos. -->
+<plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>es</string><string>ru</string><string>zh-Hans</string></array>
+<key>CFBundleDisplayName</key><string>PrivChat</string>
+<key>CFBundleExecutable</key><string>PrivChatCompartir</string>
+<key>CFBundleIdentifier</key><string>es.secureaudit.privchat.compartir</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleName</key><string>PrivChatCompartir</string>
+<key>CFBundlePackageType</key><string>XPC!</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+<key>LSMinimumSystemVersion</key><string>12.0</string>
+<key>NSExtension</key><dict>
+  <key>NSExtensionPointIdentifier</key><string>com.apple.share-services</string>
+  <key>NSExtensionPrincipalClass</key><string>PCCompartirMac</string>
+  <key>NSExtensionAttributes</key><dict>
+    <key>NSExtensionActivationRule</key><dict>
+      <key>NSExtensionActivationSupportsText</key><true/>
+      <key>NSExtensionActivationSupportsWebURLWithMaxCount</key><integer>1</integer>
+      <key>NSExtensionActivationSupportsWebPageWithMaxCount</key><integer>1</integer>
+      <key>NSExtensionActivationSupportsImageWithMaxCount</key><integer>20</integer>
+      <key>NSExtensionActivationSupportsMovieWithMaxCount</key><integer>20</integer>
+      <key>NSExtensionActivationSupportsFileWithMaxCount</key><integer>20</integer>
+    </dict>
+  </dict>
+</dict>
+</dict></plist>

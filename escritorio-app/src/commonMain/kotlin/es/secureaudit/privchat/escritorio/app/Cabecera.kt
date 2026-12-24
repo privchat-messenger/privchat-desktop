@@ -192,6 +192,8 @@ fun CabeceraChat(
     grupo: GrupoUi?,
     /** Mis notas: cuantas citas y tareas por venir se llevaria «vaciar» (§10.1). */
     porVenir: Int = 0,
+    /** Mis notas: tocar la foto o el nombre abre «Mi perfil», como en un chat abre el del contacto. */
+    alMiPerfil: (() -> Unit)? = null,
     buscando: Boolean,
     alBuscar: () -> Unit,
     contactos: List<ContactUi> = emptyList(),
@@ -283,7 +285,8 @@ fun CabeceraChat(
     val foto = contacto?.foto ?: grupo?.foto
     // El perfil del contacto (§18): solo un contacto de verdad, ni grupo ni Mis notas.
     // §19.7 (O113): y el del grupo, que se abre igual, tocando la cabecera.
-    val conPerfil = tienePerfil(contacto, esGrupo) || (esGrupo && grupo != null)
+    val miPerfil = alMiPerfil.takeIf { contacto?.esPropio == true }
+    val conPerfil = tienePerfil(contacto, esGrupo) || (esGrupo && grupo != null) || miPerfil != null
 
     // Llamar y videollamar: si el chat aún no las tiene listas, primero su diálogo.
     val hacerVideollamada = { ambito.launch(Dispatchers.IO) { runCatching { servicios.llamadas.llamar(chatId, conVideo = true) } }; Unit }
@@ -374,7 +377,9 @@ fun CabeceraChat(
             modifier = Modifier.weight(1f)
                 .then(
                     if (conPerfil) Modifier.clip(RoundedCornerShape(12.dp))
-                        .clickable(onClickLabel = stringResource(Res.string.perfil_cd, titulo)) { acciones.perfil = !acciones.perfil }
+                        .clickable(onClickLabel = stringResource(Res.string.perfil_cd, titulo)) {
+                            if (miPerfil != null) miPerfil() else acciones.perfil = !acciones.perfil
+                        }
                     else Modifier,
                 ),
             verticalAlignment = Alignment.CenterVertically,

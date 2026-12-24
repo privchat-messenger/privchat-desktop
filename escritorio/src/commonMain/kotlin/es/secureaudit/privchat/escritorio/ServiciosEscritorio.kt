@@ -3,6 +3,7 @@
 package es.secureaudit.privchat.escritorio
 
 import es.secureaudit.p2pmsg.Registro
+import es.secureaudit.p2pmsg.comun.borrarRecursivo
 import es.secureaudit.p2pmsg.storage.OperacionDeClaves
 import kotlinx.coroutines.flow.StateFlow
 import es.secureaudit.p2pmsg.transport.LoopbackTransport
@@ -167,6 +168,14 @@ class ServiciosEscritorio(
     }
 
     private val dir: Fichero get() = almacen.dir
+
+    /**
+     * «Guardar desde otras apps» (docs/diseno-diario-notas.md §5.3 B): el
+     * depósito sellado, o null donde esta copia no recibe de otras apps.
+     */
+    val deposito: DepositoNotas? by lazy {
+        carpetaDeDeposito(dir)?.let { DepositoNotas(it, Fichero(dir, DepositoNotas.TEMPORAL), almacen.storage) }
+    }
 
     // ---------------- Mapas (docs/diseno-lugar-en-mapa.md) ----------------
 
@@ -691,6 +700,9 @@ class ServiciosEscritorio(
         // mientras se lee una conversacion larga.
         hiloTor = ambito.launch {
             runCatching { engine.start() }.onFailure { Registro.e(TAG, "El motor no arranco", it) }
+            // El depósito de «Guardar desde otras apps»: la carpeta, de acuerdo con lo que dice la base.
+            runCatching { Fichero(dir, DepositoNotas.TEMPORAL).borrarRecursivo(); deposito?.asegurar() }
+                .onFailure { Registro.w(TAG, "Depósito no preparado", it) }
             // El monedero: el motor sabe desde ya si lo anuncia y quién atiende un PAGO.
             runCatching { monedero }.onFailure { Registro.w(TAG, "Monedero no preparado", it) }
             // Restaurado de una copia: los canales propios cortan (§2.5), una vez.

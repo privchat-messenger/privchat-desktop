@@ -57,6 +57,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController(
         true
     }
     val pantalla = if (simulador && dePrueba) valor("--pantalla") else null
+    depositoDePrueba = simulador && dePrueba && argumentos.contains("--deposito")
     Box(Modifier.fillMaxSize().imePadding()) { Raiz(
         RutasIos.porDefecto(), hayNativa = true, estrenarDePrueba = dePrueba,
         abrirDePrueba = dePrueba && argumentos.contains("--abrir"),

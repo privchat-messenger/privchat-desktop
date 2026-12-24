@@ -245,6 +245,7 @@ fun DialogoDenunciar(
 internal fun SeccionSoporte() {
     var condiciones by remember { mutableStateOf(false) }
     var denunciando by remember { mutableStateOf(false) }
+    var soporteEnQr by remember { mutableStateOf(false) }
     val soporte = stringResource(Res.string.web_soporte)
     // Sin rótulo: el grupo ya se llama así (`SoporteYDenuncias` de Android tampoco lo lleva).
     SelectionContainer {
@@ -257,13 +258,14 @@ internal fun SeccionSoporte() {
     Spacer(Modifier.height(4.dp))
     Column {
         TextButton(onClick = { denunciando = true }) { Text(stringResource(Res.string.denunciar_titulo)) }
-        // PrivChat Live no lleva navegador (P22): apagado, con «No disponible».
-        TextButton(onClick = { abrirEnlace(soporte) }, enabled = !enPrivChatLive) {
-            Text(stringResource(Res.string.ajustes_soporte_web) + if (enPrivChatLive) " — " + stringResource(Res.string.no_disponible) else "")
+        // PrivChat Live no lleva navegador (P22): la dirección, como QR para el teléfono (L51).
+        TextButton(onClick = { if (enPrivChatLive) soporteEnQr = true else abrirEnlace(soporte) }) {
+            Text(stringResource(Res.string.ajustes_soporte_web))
         }
         TextButton(onClick = { condiciones = true }) { Text(stringResource(Res.string.ajustes_condiciones)) }
     }
     if (condiciones) PantallaCondiciones(soloLectura = true) { condiciones = false }
+    if (soporteEnQr) AvisoEnlacePc(soporte) { soporteEnQr = false }
     if (denunciando) DialogoDenunciar(QueSeDenuncia.OTRO, alCerrar = { denunciando = false })
 }
 

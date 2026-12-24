@@ -1,5 +1,9 @@
 package es.secureaudit.privchat.escritorio.app
 
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.ui.composed
+import androidx.compose.ui.draganddrop.awtTransferable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
@@ -196,7 +200,7 @@ actual object Avisos {
             if (avisos.size > es.secureaudit.privchat.agenda.AgendaMotor.RAFAGA_MAX) {
                 aviso(null, null, textos.recordatorio, conSonido = true)
             } else {
-                avisos.forEach { a -> aviso(a.chatId, a.texto, textos.recordatorio, conSonido = true) }
+                avisos.forEach { a -> aviso(a.chatId, cuerpoDeAviso(a), textos.recordatorio, conSonido = true) }
             }
         }
         servicios.engine.onContactoNuevo = { peer, _ -> aviso(peer, null, textos.contactoNuevo, conSonido = false) }
@@ -314,13 +318,13 @@ actual fun formatearDia(dia: DiaLocal): String =
 actual fun formatearDiaYHora(segundos: Double): String =
     Instant.ofEpochMilli((segundos * 1000).toLong())
         .atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern(patron("yyyy年M月d日 HH:mm", "d MMM yyyy, HH:mm"), localeDeLasFechas()))
+        .format(DateTimeFormatter.ofPattern(es.secureaudit.p2pmsg.comun.FormatoDeHora.en(patron("yyyy年M月d日 HH:mm", "d MMM yyyy, HH:mm")), localeDeLasFechas()))
 
 actual fun horaDe(segundos: Double?): String? {
     if (segundos == null || segundos <= 0) return null
     return Instant.ofEpochMilli((segundos * 1000).toLong())
         .atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern(patron("M月d日 HH:mm", "d MMM HH:mm"), localeDeLasFechas()))
+        .format(DateTimeFormatter.ofPattern(es.secureaudit.p2pmsg.comun.FormatoDeHora.en(patron("M月d日 HH:mm", "d MMM HH:mm")), localeDeLasFechas()))
 }
 
 actual fun hoyALas(hora: Int): Double =
@@ -648,3 +652,53 @@ actual fun aplicarIconoApp(color: es.secureaudit.privchat.apariencia.Acento) {
 }
 
 actual fun temporalesDelSistema(): List<es.secureaudit.p2pmsg.comun.Fichero> = emptyList()
+
+/** Lo aprovechable de un arrastre o del portapapeles: archivos (no carpetas) o, si no hay, texto. */
+internal fun soltadoDe(t: java.awt.datatransfer.Transferable): Soltado? {
+    val ficheros = runCatching {
+        if (!t.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return@runCatching emptyList()
+        (t.getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as? List<*>)
+            .orEmpty().filterIsInstance<java.io.File>().filter { it.isFile }
+    }.getOrDefault(emptyList())
+    val texto = if (ficheros.isNotEmpty()) {
+        null
+    } else {
+        runCatching {
+            if (!t.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.stringFlavor)) return@runCatching null
+            (t.getTransferData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+    return if (ficheros.isEmpty() && texto == null) null else Soltado(ficheros, texto)
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+actual fun androidx.compose.ui.Modifier.zonaDeSoltar(
+    activa: Boolean,
+    alEncima: (Boolean) -> Unit,
+    alSoltar: (Soltado) -> Unit,
+): androidx.compose.ui.Modifier = composed {
+    if (!activa) return@composed this
+    val encima by androidx.compose.runtime.rememberUpdatedState(alEncima)
+    val soltar by androidx.compose.runtime.rememberUpdatedState(alSoltar)
+    val destino = androidx.compose.runtime.remember {
+        object : androidx.compose.ui.draganddrop.DragAndDropTarget {
+            override fun onEntered(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { encima(true) }
+            override fun onExited(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { encima(false) }
+            override fun onEnded(event: androidx.compose.ui.draganddrop.DragAndDropEvent) { encima(false) }
+            override fun onDrop(event: androidx.compose.ui.draganddrop.DragAndDropEvent): Boolean {
+                encima(false)
+                val llegado = soltadoDe(event.awtTransferable) ?: return false
+                soltar(llegado)
+                return true
+            }
+        }
+    }
+    dragAndDropTarget(shouldStartDragAndDrop = { true }, target = destino)
+}
+
+actual fun ficherosPegables(): List<es.secureaudit.p2pmsg.comun.Fichero> = runCatching {
+    val portapapeles = java.awt.Toolkit.getDefaultToolkit().systemClipboard
+    if (!portapapeles.isDataFlavorAvailable(java.awt.datatransfer.DataFlavor.javaFileListFlavor)) return@runCatching emptyList()
+    (portapapeles.getData(java.awt.datatransfer.DataFlavor.javaFileListFlavor) as? List<*>)
+        .orEmpty().filterIsInstance<java.io.File>().filter { it.isFile }
+}.getOrDefault(emptyList())

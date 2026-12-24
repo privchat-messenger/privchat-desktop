@@ -84,6 +84,27 @@
             <uap:DisplayName>PrivChat</uap:DisplayName>
           </uap:Protocol>
         </uap:Extension>
+        <!--
+          «Guardar en Mis notas» desde otras apps (docs/diseno-diario-notas.md,
+          J33): PrivChat sale en la hoja «Compartir» de Windows. Windows lanza
+          otro proceso de PrivChat.exe con la activación; ese proceso no abre
+          el almacén: sella lo compartido en el depósito del perfil y se va
+          (CompartirPc.kt). Solo hacia «Mis notas». El registro es fijo —un
+          paquete no puede quitarse de la hoja en marcha—, así que con el
+          ajuste apagado (como viene) la hoja lo dice y no guarda nada.
+          Cualquier tipo de archivo, como en Android: es un cuaderno, no un
+          visor de un formato. Necesita Windows 10 2004 (19041) o posterior.
+        -->
+        <uap:Extension Category="windows.shareTarget">
+          <uap:ShareTarget Description="PrivChat">
+            <uap:SupportedFileTypes>
+              <uap:SupportsAnyFileType />
+            </uap:SupportedFileTypes>
+            <uap:DataFormat>Text</uap:DataFormat>
+            <uap:DataFormat>URI</uap:DataFormat>
+            <uap:DataFormat>WebLink</uap:DataFormat>
+          </uap:ShareTarget>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

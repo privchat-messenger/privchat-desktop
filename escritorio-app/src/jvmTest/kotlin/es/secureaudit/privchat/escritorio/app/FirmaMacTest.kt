@@ -60,6 +60,11 @@ class FirmaMacTest {
             lyrebird.copyTo(File(app, "Contents/MacOS/Prueba"))
             lyrebird.copyTo(File(app, "Contents/app/resources/lyrebird"))
             File(app, "Contents/app/resources/datos.txt").writeText("hola")
+            // La extension de compartir (J33): un paquete anidado con sus propios derechos.
+            val ext = File(app, "Contents/PlugIns/PrivChatCompartir.appex")
+            File(ext, "Contents/MacOS").mkdirs()
+            lyrebird.copyTo(File(ext, "Contents/MacOS/PrivChatCompartir"))
+            File(raiz, "escritorio-app/macos/compartir/Info.plist").copyTo(File(ext, "Contents/Info.plist"))
             File(app, "Contents/Info.plist").writeText(
                 """
                 <?xml version="1.0" encoding="UTF-8"?>
@@ -103,6 +108,16 @@ class FirmaMacTest {
             assertTrue("faltan los entitlements en el principal", info.contains("allow-jit"))
             val anidado = ejecutar(rc.path, "print-signature-info", File(app, "Contents/app/resources/lyrebird").path, cwd = tmp)
             assertTrue("falta el flag RUNTIME en lyrebird", anidado.contains("RUNTIME"))
+
+            // 2b. La extension lleva SUS derechos (sandbox y grupo) y no los de
+            //     la JVM; el principal, ademas de los suyos, el grupo.
+            val deLaExtension = ejecutar(rc.path, "print-signature-info", File(ext, "Contents/MacOS/PrivChatCompartir").path, cwd = tmp)
+            assertTrue("falta el flag RUNTIME en la extension", deLaExtension.contains("RUNTIME"))
+            assertTrue("falta el sandbox en la extension", deLaExtension.contains("app-sandbox"))
+            assertTrue("falta el grupo en la extension", deLaExtension.contains("application-groups"))
+            assertTrue("la extension no lleva los derechos de la JVM", !deLaExtension.contains("allow-jit"))
+            assertTrue("falta el grupo en el principal", info.contains("application-groups"))
+            assertTrue("el principal no va en el sandbox", !info.contains("app-sandbox"))
 
             // 3. El zip existe, se llama por la version del Info.plist y lleva
             //    los bits de ejecucion donde tocan.
